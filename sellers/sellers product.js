@@ -1169,6 +1169,26 @@ function renderVariantRow(containerId, variant, index) {
 }
 
 // ─── AI listing assistant ──────────────────────────────────────────────────
+function aiPopup({ title, text, yes = 'Use it', no = 'Keep mine' }) {
+  return new Promise(resolve => {
+    const o = document.createElement('div');
+    o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:3000;display:flex;align-items:center;justify-content:center;padding:16px';
+    o.innerHTML = `<div style="background:#fff;border-radius:12px;padding:20px;max-width:420px;width:100%">
+      <h3 style="margin:0 0 8px;color:#1a365d">${escapeHtml(title)}</h3>
+      <p style="margin:0 0 16px;color:#334155;font-size:.95rem;white-space:pre-wrap;max-height:40vh;overflow:auto">${escapeHtml(text)}</p>
+      <div style="display:flex;gap:10px;justify-content:flex-end">
+        <button type="button" data-v="0" style="padding:9px 16px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;cursor:pointer">${no}</button>
+        <button type="button" data-v="1" style="padding:9px 16px;border:none;border-radius:8px;background:#FF7A00;color:#fff;font-weight:600;cursor:pointer">${yes}</button>
+      </div></div>`;
+    o.addEventListener('click', e => {
+      const v = e.target.dataset?.v;
+      if (v === undefined && e.target !== o) return;
+      o.remove(); resolve(v === '1');
+    });
+    document.body.appendChild(o);
+  });
+}
+
 async function generateAIListing(mode = 'add') {
   const isEdit = mode === 'edit';
   const ids = isEdit
@@ -1215,10 +1235,15 @@ async function generateAIListing(mode = 'add') {
 
     const { draft, quota } = data.data;
     const descEl = document.getElementById(ids.description);
-    if (!descEl.value.trim() || confirm('Replace your current description with the AI draft?')) {
+    if (!descEl.value.trim() || await aiPopup({
+      title: 'Replace description?',
+      text: 'You already have a description. Replace it with the AI draft?',
+      yes: 'Replace'
+    })) {
       descEl.value = draft.description;
     }
-    if (draft.title && confirm(`Use AI title?\n\n"${draft.title}"`)) {
+    if (draft.title && draft.title !== name &&
+        await aiPopup({ title: 'Use AI title?', text: draft.title, yes: 'Use title' })) {
       document.getElementById(ids.name).value = draft.title;
     }
 
