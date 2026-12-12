@@ -1447,6 +1447,18 @@ const chatInput = document.getElementById('chatInput');
 const sendChatBtn = document.getElementById('sendChatBtn');
 const chatFileInput = document.getElementById('chatFileInput');
 const attachmentPreview = document.getElementById('attachmentPreview');
+const aiChatBtn = AiSuggest.button(async () => {
+  const caseId = currentChatId;
+  const { summary, draft_reply } = await AiSuggest.post('/seller/ai/refund-reply', { case_id: caseId });
+  if (caseId !== currentChatId) return;
+  const text = await AiSuggest.pick({
+    title: 'Suggested reply',
+    note: summary,
+    options: [{ tone: 'Draft', text: draft_reply }]
+  });
+  if (text && caseId === currentChatId && !chatInput.disabled) chatInput.value = text;
+});
+document.querySelector('#chatPanel .input-row')?.before(aiChatBtn);
 
 // Chat Storage Key
 function getChatStorageKey(returnId) {
@@ -1559,6 +1571,7 @@ function applyChatLockState(caseInfo, stateKnown = true) {
     readOnlyText: 'Chat is read-only once the return is confirmed and awaiting refund release.',
     normalText: 'All conversations are monitored by MarketMix'
   });
+  aiChatBtn.hidden = !stateKnown || readOnly || sellerChatPaused;
   if (sellerChatPaused && !wasPaused) {
     attachedFile = null;
     if (chatFileInput) chatFileInput.value = '';

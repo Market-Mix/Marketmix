@@ -425,6 +425,14 @@
       cancel.className = 'reply-cancel-button';
       cancel.textContent = 'Cancel';
       buttons.append(submit, cancel);
+      buttons.style.flexWrap = 'wrap';
+      buttons.prepend(AiSuggest.button(async () => {
+        const { options } = await AiSuggest.post('/seller/ai/review-reply', { review_id: review.id });
+        const text = await AiSuggest.pick({ title: 'Choose a reply', note: 'You can edit it before posting.', options });
+        if (!text) return;
+        textArea.value = text;
+        textArea.dispatchEvent(new Event('input'));
+      }));
       form.append(label, counter, feedback, buttons);
       replyActions.append(replyButton, form);
       card.append(replyActions);
