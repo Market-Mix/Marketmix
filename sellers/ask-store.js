@@ -1,5 +1,5 @@
 (() => {
-  const ORANGE = '#FF7A00';
+  const ORANGE = '#1e40af';
   const css = `
   #asBtn{position:fixed;right:20px;bottom:20px;width:58px;height:58px;border-radius:50%;border:0;cursor:pointer;z-index:9998;
     background:radial-gradient(circle at 30% 30%,#ffa94d,${ORANGE});color:#fff;font-size:24px;box-shadow:0 8px 24px rgba(255,122,0,.45);
