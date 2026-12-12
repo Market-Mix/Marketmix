@@ -141,6 +141,8 @@
 
         <label for="newProductPrice">Price (₦) <span class="req">*</span></label>
         <input type="text" id="newProductPrice" placeholder="0" inputmode="numeric" required>
+        <button type="button" onclick="checkPrice('add')" style="margin-top:6px;padding:6px 12px;border:1px solid #FF7A00;border-radius:8px;background:#fff7ed;color:#c2410c;cursor:pointer">💡 Check my price</button>
+        <small id="addPriceAdvice" style="display:block;margin-top:6px;color:#475569;white-space:pre-wrap"></small>
 
         <label for="newDiscountPrice">Discount Price (₦) <small style="color:#aaa">(optional)</small></label>
         <input type="text" id="newDiscountPrice" placeholder="0" inputmode="numeric">
@@ -243,6 +245,8 @@
 
         <label>Price (₦) <span class="req">*</span></label>
         <input type="text" id="editPrice" inputmode="numeric" required>
+        <button type="button" onclick="checkPrice('edit')" style="margin-top:6px;padding:6px 12px;border:1px solid #FF7A00;border-radius:8px;background:#fff7ed;color:#c2410c;cursor:pointer">💡 Check my price</button>
+        <small id="editPriceAdvice" style="display:block;margin-top:6px;color:#475569;white-space:pre-wrap"></small>
 
         <label>Stock Quantity</label>
         <input type="number" min="0" id="editStock">

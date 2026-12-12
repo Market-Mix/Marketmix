@@ -874,6 +874,31 @@ function parsePriceInput(value) {
   return parseFloat(value.replace(/,/g, '')) || 0;
 }
 
+async function checkPrice(mode) {
+  const e = mode === 'edit';
+  const out = document.getElementById(e ? 'editPriceAdvice' : 'addPriceAdvice');
+  const price = parsePriceInput(document.getElementById(e ? 'editPrice' : 'newProductPrice').value);
+  if (!price) { out.textContent = 'Enter a price first.'; return; }
+  out.textContent = 'Checking…';
+  try {
+    const res = await StoreManager.apiFetch('/seller/ai/price-advice', {
+      method: 'POST',
+      body: JSON.stringify({
+        seller_price: price,
+        subcategory_id: document.getElementById(e ? 'editSubcategory' : 'newProductSubcategory').value || null,
+        product_id: e ? editingProductId : null
+      })
+    });
+    if (res.status !== 'success') throw new Error(res.message);
+    const { facts: f, warning, peers, advice } = res.data;
+    out.textContent = warning ||
+      [`You receive ₦${f.you_enter.toLocaleString()}. Buyers see ₦${f.buyer_sees.toLocaleString()} (includes ${f.platform_fee_percent}% MarketMix fee).`,
+       peers && `Your ${peers.count} similar products: ₦${peers.lowest.toLocaleString()} – ₦${peers.highest.toLocaleString()} (median ₦${peers.median.toLocaleString()}).`,
+       advice].filter(Boolean).join('\n');
+  } catch (err) { out.textContent = err.message || 'Could not check price.'; }
+}
+window.checkPrice = checkPrice;
+
 // ─── Dynamic Category Fields ───────────────────────────────────────────────────
 const CATEGORY_FIELDS = {
   'Books & Media': `
