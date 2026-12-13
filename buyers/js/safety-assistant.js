@@ -49,7 +49,8 @@
       const response = await fetch(`${API}/buyer/ai/safety`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ question, order_id: ctx.orderId, seller_store_id: ctx.storeId })
+        body: JSON.stringify({ question, order_id: ctx.orderId, seller_store_id: ctx.storeId }),
+        signal: AbortSignal.timeout(35000)
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.message || 'Something went wrong');

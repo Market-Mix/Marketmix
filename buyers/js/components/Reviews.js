@@ -63,6 +63,7 @@ function createReviews(product) {
       <!-- Reviews List -->
       <div>
         <h3 style="margin:0 0 16px;font-size:16px;font-weight:700;color:#1e293b">Customer Reviews</h3>
+        <div id="ai-review-summary"></div>
         <p style="margin:0 0 12px;color:#64748b;font-size:13px">To leave a review you must be a buyer who received this product; use your <a href="/buyers/purchase%20history.html">Purchase History</a> or <a href="/buyers/reviews%20ratings.html">My Reviews</a> page.</p>
         
         ${reviews.length > 0 ? `
@@ -144,6 +145,7 @@ function createReviews(product) {
   `;
 
   container.innerHTML = html;
+  mountReviewSummary(container.querySelector('#ai-review-summary'), product.id);
 
   container.querySelectorAll('[data-review-vote]').forEach(button => {
     button.addEventListener('click', async () => {
@@ -217,4 +219,91 @@ function openProductReviewModal(product) {
   const productId = product?.id;
   alert('To review this product, use My Reviews. It will show only products from your eligible delivered orders.');
   window.location.href = `reviews%20ratings.html${productId ? `?product=${encodeURIComponent(productId)}` : ''}`;
+}
+
+function mountReviewSummary(box, productId) {
+  if (!box || !productId) return;
+
+  if (!document.getElementById('airs-css')) {
+    const style = document.createElement('style');
+    style.id = 'airs-css';
+    style.textContent = `
+      #ai-review-summary{margin:0 0 16px}
+      .airs-btn{display:inline-flex;gap:8px;align-items:center;padding:11px 18px;border:0;border-radius:999px;background:linear-gradient(135deg,#FF9A3C,#FF7A00);color:#fff;font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 6px 16px rgba(255,122,0,.3)}
+      .airs-card{background:#fff;border:1px solid #fed7aa;border-radius:16px;overflow:hidden;box-shadow:0 8px 24px rgba(255,122,0,.1);animation:airsIn .35s ease}
+      .airs-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 16px;background:linear-gradient(135deg,#111,#2b1a0b);color:#fff;font-weight:700}
+      .airs-pill{background:#FF7A00;border-radius:999px;padding:4px 10px;font-size:12px}
+      .airs-overall{padding:16px;font-size:15px;line-height:1.6;color:#1e293b;background:#fff7ed}
+      .airs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;padding:16px}
+      .airs-sec{border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.5;color:#334155}
+      .airs-sec h4{font-size:13px;margin-bottom:8px}
+      .airs-sec ul{padding-left:18px}.airs-sec li{margin-bottom:5px}
+      .airs-good{background:#f0fdf4}.airs-good h4{color:#15803d}
+      .airs-bad{background:#fef2f2}.airs-bad h4{color:#b91c1c}
+      .airs-tip{background:#fffbeb;grid-column:1/-1}.airs-tip h4{color:#b45309}
+      .airs-foot{padding:0 16px 14px;font-size:11px;color:#94a3b8}
+      .airs-note{font-size:13px;color:#64748b;background:#fff7ed;border:1px dashed #fdba74;border-radius:10px;padding:10px 12px;margin-bottom:10px}
+      .airs-load{border:1px solid #fed7aa;border-radius:16px;padding:16px;background:#fff;font-size:13px;color:#9a3412}
+      .airs-bar{height:12px;border-radius:6px;margin-top:10px;background:linear-gradient(90deg,#ffedd5 25%,#fff7ed 50%,#ffedd5 75%);background-size:200% 100%;animation:airsShine 1.2s infinite}
+      @keyframes airsShine{from{background-position:200% 0}to{background-position:-200% 0}}
+      @keyframes airsIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+      @media (prefers-reduced-motion:reduce){.airs-card,.airs-bar{animation:none}}`;
+    document.head.appendChild(style);
+  }
+
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, character => `&#${character.charCodeAt(0)};`);
+  const section = (className, title, items = []) => `
+    <div class="airs-sec ${className}"><h4>${title}</h4>
+      ${items.length ? `<ul>${items.map(item => `<li>${esc(item)}</li>`).join('')}</ul>` : '<p>Nothing mentioned often enough.</p>'}
+    </div>`;
+
+  function showButton(label, note = '') {
+    box.innerHTML = `${note ? `<p class="airs-note" role="alert">${esc(note)}</p>` : ''}
+      <button type="button" class="airs-btn">✨ ${label}</button>`;
+    box.querySelector('button').onclick = load;
+  }
+
+  async function load() {
+    if (!localStorage.getItem('token')) {
+      localStorage.setItem('after_login_redirect', location.pathname + location.search);
+      location.href = '/buyers/login%20for%20buyers.html';
+      return;
+    }
+    box.innerHTML = `<div class="airs-load" role="status">✨ Reading reviews…
+      <div class="airs-bar"></div><div class="airs-bar" style="width:80%"></div><div class="airs-bar" style="width:60%"></div></div>`;
+
+    try {
+      const response = await fetch(`${API_BASE}/buyer/ai/review-summary`, {
+        method: 'POST',
+        headers: scopedHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ product_id: productId })
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.message || 'Could not summarize reviews');
+      const data = body.data;
+
+      if (!data.enough_data) {
+        box.innerHTML = `<p class="airs-note">Not enough reviews for a summary yet (${Number(data.count)} of 5 needed).</p>`;
+        return;
+      }
+
+      const date = new Date(data.generated_at).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' });
+      box.innerHTML = `
+        <div class="airs-card" aria-live="polite">
+          <div class="airs-head"><span>✨ AI Review Summary</span>
+            <span class="airs-pill">★ ${Number(data.avg_rating).toFixed(1)} · ${Number(data.review_count)} reviews</span></div>
+          <p class="airs-overall">${esc(data.summary.overall)}</p>
+          <div class="airs-grid">
+            ${section('airs-good', '👍 What buyers like', data.summary.positives)}
+            ${section('airs-bad', '👎 Common complaints', data.summary.negatives)}
+            ${section('airs-tip', '💡 Consider before buying', data.summary.consider_before_buying)}
+          </div>
+          <p class="airs-foot">AI-generated from ${Number(data.analyzed)} reviews on ${date}. It can be wrong, so check the reviews below.</p>
+        </div>`;
+    } catch (error) {
+      showButton('Try again', error.message);
+    }
+  }
+
+  showButton('Summarize reviews with AI');
 }

@@ -25,7 +25,8 @@
       const r = await fetch(`${API}/buyer/ai/assistant`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ message: text, prev_filters: prevFilters })
+        body: JSON.stringify({ message: text, prev_filters: prevFilters }),
+        signal: AbortSignal.timeout(35000)
       });
       const d = await r.json();
       if (!r.ok) throw new Error(d.message || 'Something went wrong');
@@ -59,6 +60,7 @@
     if (!c) return;
     if (c.dataset.opt === 'true') return (location.href = `product.html?id=${encodeURIComponent(c.dataset.cart)}`);
     c.disabled = true;
+    let added = false;
     try {
       const res = await fetch(`${API}/cart/add`, {
         method: 'POST',
@@ -69,29 +71,30 @@
         const result = await res.json();
         throw new Error(result && result.message || 'Could not add item to cart.');
       }
+      added = true;
 
-      const cart = JSON.parse(localStorage.getItem('cart') || '[]');
-      if (!Array.isArray(cart)) throw new Error('Could not read your saved cart.');
-      const existing = cart.find(i => String(i.productId || i.product_id || i.id) === c.dataset.cart);
-      if (existing) {
-        existing.quantity = (existing.quantity || 1) + 1;
-      } else {
-        cart.push({
-          id: c.dataset.cart,
-          product_id: c.dataset.cart,
-          productId: c.dataset.cart,
-          name: c.dataset.name,
-          price: Number(c.dataset.price),
-          image: c.dataset.image,
-          quantity: 1
-        });
-      }
-      localStorage.setItem('cart', JSON.stringify(cart));
+      const headers = { Authorization: `Bearer ${localStorage.getItem('token')}` };
+      const cartResponse = await fetch(`${API}/cart`, { headers });
+      if (!cartResponse.ok) throw new Error('Could not refresh your cart.');
+      const cartResult = await cartResponse.json();
+      if (!Array.isArray(cartResult.data?.items)) throw new Error('Could not refresh your cart.');
+      localStorage.setItem('cart', JSON.stringify(cartResult.data.items.map(i => ({
+        id: i.id,
+        productId: i.productId || i.product_id,
+        product_id: i.productId || i.product_id,
+        name: i.name || i.productName || '',
+        price: i.price || i.unitPrice || 0,
+        image: i.image || i.main_image_url || '',
+        quantity: i.quantity || 1,
+        selected_specifications: i.selected_specifications || i.selectedSpecifications || i.specifications || {}
+      }))));
       window.dispatchEvent(new CustomEvent('cartUpdated'));
       c.textContent = 'Added ✓';
     } catch (err) {
-      c.textContent = 'Failed';
-      const message = err.message || 'Could not add item to cart.';
+      c.textContent = added ? 'Added ✓' : 'Failed';
+      const message = added
+        ? 'Item was added, but your cart could not be refreshed. Open your cart to confirm.'
+        : err.message || 'Could not add item to cart.';
       $('aiOut').insertAdjacentHTML('beforeend', `<p role="alert" style="color:#fca5a5">${esc(message)}</p>`);
     } finally {
       setTimeout(() => { c.disabled = false; }, 1500);
