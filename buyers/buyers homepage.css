@@ -769,6 +769,60 @@ button { font-family: inherit; cursor: pointer; }
   overflow-y: auto; display: none;
 }
 
+/* ─── Floating AI shopping assistant ───────────────────────────────────── */
+.ai-assistant-toggle {
+  position: fixed; right: 20px; bottom: calc(var(--bottom-nav-h) + 18px);
+  z-index: 1101; width: 60px; height: 60px; border: 0; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, #ff9a3c, var(--brand));
+  color: #fff; font-size: 24px; box-shadow: 0 8px 24px rgba(255,122,0,.42);
+  animation: aiAssistantPulse 2.6s infinite;
+}
+.ai-assistant-toggle:hover { transform: translateY(-2px); }
+.ai-assistant-toggle:focus-visible,
+.ai-assistant-panel button:focus-visible,
+.ai-assistant-panel textarea:focus-visible {
+  outline: 3px solid #ffd3ad; outline-offset: 2px;
+}
+.ai-assistant-panel {
+  position: fixed; right: 20px; bottom: calc(var(--bottom-nav-h) + 88px);
+  z-index: 1100; width: min(390px, calc(100vw - 24px));
+  height: min(560px, calc(100vh - var(--bottom-nav-h) - 112px));
+  min-height: 280px; padding: 16px; border-radius: 16px;
+  display: flex; flex-direction: column; overflow: hidden;
+  background: #111; color: #fff; box-shadow: 0 16px 48px rgba(0,0,0,.3);
+  animation: aiAssistantPanelIn .18s ease-out;
+}
+.ai-assistant-panel[hidden] { display: none; }
+.ai-assistant-header {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; margin-bottom: 8px;
+}
+.ai-assistant-header h2 {
+  color: #fff; font-size: 1.1rem; line-height: 1.3;
+}
+.ai-assistant-header h2 i { color: var(--brand); margin-right: 5px; }
+.ai-assistant-header button {
+  flex: 0 0 34px; width: 34px; height: 34px; border: 0; border-radius: 50%;
+  background: #292929; color: #fff; font-size: 18px;
+}
+.ai-assistant-panel > p { flex: 0 0 auto; }
+.ai-assistant-panel textarea { flex: 0 0 auto; resize: vertical; min-height: 64px; max-height: 120px; }
+.ai-assistant-shortcuts { flex: 0 0 auto; }
+.ai-assistant-panel #aiOut { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+@keyframes aiAssistantPulse {
+  0%, 100% { box-shadow: 0 8px 24px rgba(255,122,0,.42); }
+  70% { box-shadow: 0 8px 24px 12px rgba(255,122,0,0); }
+}
+@keyframes aiAssistantPanelIn {
+  from { opacity: 0; transform: translateY(12px) scale(.98); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-assistant-toggle { animation: none; }
+  .ai-assistant-panel { animation: none; }
+}
+
 /* ─── Responsive Breakpoints ────────────────────────────────────────────── */
 @media (max-width: 480px) {
   /* Hide logo text or shrink on very small */
@@ -784,6 +838,12 @@ button { font-family: inherit; cursor: pointer; }
   .hero-slider { height: 180px; }
   .flash-card { min-width: 138px; max-width: 138px; }
   .flash-card img { height: 90px; }
+
+  .ai-assistant-toggle { right: 14px; }
+  .ai-assistant-panel {
+    right: 12px; bottom: calc(var(--bottom-nav-h) + 84px);
+    height: min(560px, calc(100vh - var(--bottom-nav-h) - 108px));
+  }
 }
 
 @media (min-width: 480px) {

@@ -2,7 +2,18 @@
   const API = 'https://marketmix-backend.onrender.com/api';
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const panel = $('aiAssistant');
+  const toggle = $('aiAssistantToggle');
+  const close = $('aiAssistantClose');
   let prevFilters = null, busy = false;
+
+  function setOpen(open) {
+    panel.hidden = !open;
+    panel.setAttribute('aria-hidden', String(!open));
+    toggle.setAttribute('aria-expanded', String(open));
+    if (open) $('aiInput').focus();
+    else toggle.focus();
+  }
 
   async function ask(text) {
     if (busy || text.trim().length < 3) return;
@@ -87,5 +98,16 @@
     }
   });
   $('aiAsk').onclick = () => ask($('aiInput').value);
+  toggle.onclick = () => setOpen(panel.hidden);
+  close.onclick = () => setOpen(false);
+  $('aiInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      ask($('aiInput').value);
+    }
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !panel.hidden) setOpen(false);
+  });
   document.querySelectorAll('#aiAssistant [data-q]').forEach(b => b.onclick = () => { $('aiInput').value = b.dataset.q; prevFilters = null; ask(b.dataset.q); });
 })();
