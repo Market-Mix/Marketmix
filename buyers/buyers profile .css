@@ -16,7 +16,7 @@ body{font-family:'Segoe UI',sans-serif;margin:0;background:var(--cream);color:#3
 #phoneInputContainer{margin-top:10px}
 
 /* LAYOUT */
-.profile-layout{display:grid;grid-template-columns:1fr 380px;gap:24px;align-items:start}
+.profile-layout{display:grid;grid-template-columns:1fr;gap:24px;align-items:start}
 .section-title{margin:22px 0 12px;font-size:13px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);display:flex;align-items:center;gap:10px}
 .section-title:first-child{margin-top:0}
 .section-title::after{content:'';flex:1;height:1px;background:var(--line)}
@@ -37,11 +37,22 @@ body{font-family:'Segoe UI',sans-serif;margin:0;background:var(--cream);color:#3
 .link-card.danger:hover .ico{background:#ef4444}
 .badge{display:none;position:absolute;top:10px;right:12px;font-size:11px;font-weight:700;background:#ef4444;color:#fff;padding:2px 7px;border-radius:999px}
 
-/* AI CARD */
-.ai-card{position:sticky;top:80px;background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 6px 28px rgba(255,122,0,.18);border:1px solid var(--line);display:flex;flex-direction:column}
+/* LAUNCHER */
+button.link-card{font:inherit;text-align:left;width:100%;cursor:pointer}
+.ai-launch{grid-column:1/-1;background:linear-gradient(120deg,#fff,var(--cream));border-color:var(--line)}
+.ai-launch .ico{background:linear-gradient(135deg,var(--brand),var(--brand-d));color:#fff;animation:splatPulse 5s ease-in-out infinite}
+.ai-tag{margin-left:auto;font-size:11px;font-weight:700;color:#fff;background:var(--brand);padding:3px 9px;border-radius:999px}
+
+/* POPUP PANEL */
+.ai-backdrop{position:fixed;inset:0;background:rgba(17,24,39,.45);opacity:0;visibility:hidden;transition:opacity .25s ease;z-index:1000}
+.ai-card{position:fixed;right:24px;bottom:24px;width:380px;max-width:calc(100vw - 32px);max-height:calc(100vh - 48px);z-index:1001;background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 16px 48px rgba(255,122,0,.28);border:1px solid var(--line);display:flex;flex-direction:column;opacity:0;visibility:hidden;transform:translateY(24px) scale(.96);transform-origin:bottom right;transition:opacity .25s ease,transform .3s cubic-bezier(.34,1.56,.64,1),visibility .25s}
+.ai-card.open{opacity:1;visibility:visible;transform:none}
+.ai-backdrop.open{opacity:1;visibility:visible}
 .ai-head{display:flex;align-items:center;gap:12px;padding:16px 18px;color:#fff;background:linear-gradient(120deg,var(--brand),var(--brand-d))}
 .ai-head small{display:block;opacity:.85;font-size:12px}
 .ai-orb{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.22);display:grid;place-items:center;animation:splatPulse 5s ease-in-out infinite}
+.ai-close{margin-left:auto;width:32px;height:32px;border:none;border-radius:50%;background:rgba(255,255,255,.2);color:#fff;cursor:pointer;transition:background .2s}
+.ai-close:hover{background:rgba(255,255,255,.35)}
 .ai-chat{padding:14px;height:300px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;background:#fffaf5}
 .msg{max-width:92%;padding:10px 13px;border-radius:14px;font-size:14px;line-height:1.5;animation:slideDown .3s ease-out}
 .msg.bot{background:#fff;border:1px solid var(--line);align-self:flex-start}
@@ -67,9 +78,17 @@ body{font-family:'Segoe UI',sans-serif;margin:0;background:var(--cream);color:#3
 .ai-input button{width:44px;border:none;border-radius:10px;background:var(--brand);color:#fff;cursor:pointer;transition:background .2s}
 .ai-input button:hover{background:var(--brand-d)}.ai-input button:disabled{opacity:.5;cursor:not-allowed}
 
+body.ai-open{overflow:hidden}
+
 /* RESPONSIVE */
-@media(max-width:960px){.profile-layout{grid-template-columns:1fr}.ai-card{position:static;order:-1}}
-@media(max-width:600px){.profile-container{margin-top:50px;padding:0 12px}.hero-body{padding:0 18px 20px;margin-top:-40px}.hero-info{padding-top:12px}.feature-grid{grid-template-columns:1fr}}
+@media(max-width:600px){
+  .profile-container{margin-top:50px;padding:0 12px}
+  .hero-body{padding:0 18px 20px;margin-top:-40px}
+  .hero-info{padding-top:12px}
+  .feature-grid{grid-template-columns:1fr}
+  .ai-card{right:0;left:0;bottom:0;width:100%;max-width:100%;border-radius:20px 20px 0 0;transform:translateY(100%);transform-origin:bottom}
+  .ai-chat{height:45vh}
+}
 
 /*footer*/
     footer {

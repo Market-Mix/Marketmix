@@ -91,6 +91,11 @@ function getToken() {
       <main class="profile-main">
         <h3 class="section-title">Shopping</h3>
         <div class="link-grid feature-grid">
+          <button type="button" class="link-card feature ai-launch" id="aiLauncher" aria-haspopup="dialog" aria-controls="aiCard">
+            <span class="ico"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
+            <span class="txt"><b>MarketMix AI</b><small>Find products, track orders, get help</small></span>
+            <span class="ai-tag">New</span>
+          </button>
           <a href="cart.html" class="link-card feature"><span class="ico"><i class="fa-solid fa-cart-shopping"></i></span><span class="txt"><b>Cart</b><small>Items waiting for you</small></span><span data-cart-badge class="badge"></span></a>
           <a href="buyers wishlist.html" class="link-card feature"><span class="ico"><i class="fa-solid fa-heart"></i></span><span class="txt"><b>Wishlist</b><small>Your saved finds</small></span><span data-wishlist-badge class="badge"></span></a>
           <a href="buyers order & tracking.html" class="link-card feature"><span class="ico"><i class="fa-solid fa-box"></i></span><span class="txt"><b>Order Tracking</b><small>Where's my package?</small></span><span data-tracking-badge class="badge"></span></a>
@@ -113,10 +118,12 @@ function getToken() {
         </div>
       </main>
 
-      <aside class="ai-card" id="aiCard">
+      <div class="ai-backdrop" id="aiBackdrop"></div>
+      <aside class="ai-card" id="aiCard" role="dialog" aria-label="MarketMix AI assistant" aria-hidden="true">
         <div class="ai-head">
           <span class="ai-orb"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
           <div><b>MarketMix AI</b><small id="aiQuota">Shop smarter, shop safer</small></div>
+          <button type="button" class="ai-close" id="aiClose" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <div class="ai-chat" id="aiChat"></div>
         <div class="ai-chips">
@@ -662,6 +669,21 @@ function getToken() {
       } catch {
         event.target.textContent = 'Copy failed';
       }
+    });
+
+    const card = $('aiCard'), backdrop = $('aiBackdrop');
+    function toggleAI(open) {
+      card.classList.toggle('open', open);
+      backdrop.classList.toggle('open', open);
+      document.body.classList.toggle('ai-open', open);
+      card.setAttribute('aria-hidden', String(!open));
+      if (open) setTimeout(() => input.focus(), 250);
+    }
+    $('aiLauncher').addEventListener('click', () => toggleAI(true));
+    $('aiClose').addEventListener('click', () => toggleAI(false));
+    backdrop.addEventListener('click', () => toggleAI(false));
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && card.classList.contains('open')) toggleAI(false);
     });
 
     let firstName = 'there';
