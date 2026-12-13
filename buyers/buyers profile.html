@@ -52,65 +52,87 @@ function getToken() {
 
   
   <div class="profile-container">
-    <h2>My Account</h2>
-
-    <!-- Alert Container -->
     <div id="alertContainer"></div>
 
-    <!-- Profile Card -->
-    <div class="profile-card">
-      <div id="profileImage" style="width:110px;height:110px;border-radius:50%;background:linear-gradient(135deg,#FF7A00,#E06A00);display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 4px 16px rgba(255,122,0,0.35);overflow:hidden;position:relative;">
-  <div id="logoSplat" style="position:absolute;transition:transform 0.6s cubic-bezier(.68,-0.55,.27,1.55),top 0.6s cubic-bezier(.68,-0.55,.27,1.55),left 0.6s cubic-bezier(.68,-0.55,.27,1.55);top:50%;left:50%;transform:translate(-50%,-50%)">
-   <svg class="marketmix-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 80" width="100" height="45">
-        <text x="10" y="58" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, 'Montserrat', 'Helvetica Neue', sans-serif" font-weight="700" font-size="52" letter-spacing="-1.5px">
-            <tspan fill="#fff">market</tspan><tspan fill="#000000">mix</tspan>
-        </text>
-    </svg>
+    <section class="profile-hero">
+      <div class="hero-banner"></div>
+      <div class="hero-body">
+        <div id="profileImage" style="width:110px;height:110px;border-radius:50%;background:linear-gradient(135deg,#FF7A00,#E06A00);display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 4px 16px rgba(255,122,0,0.35);overflow:hidden;position:relative;">
+          <div id="logoSplat" style="position:absolute;transition:transform 0.6s cubic-bezier(.68,-0.55,.27,1.55),top 0.6s cubic-bezier(.68,-0.55,.27,1.55),left 0.6s cubic-bezier(.68,-0.55,.27,1.55);top:50%;left:50%;transform:translate(-50%,-50%)">
+            <svg class="marketmix-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 80" width="100" height="45">
+              <text x="10" y="58" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, 'Montserrat', 'Helvetica Neue', sans-serif" font-weight="700" font-size="52" letter-spacing="-1.5px">
+                <tspan fill="#fff">market</tspan><tspan fill="#000000">mix</tspan>
+              </text>
+            </svg>
+          </div>
+        </div>
 
-  </div>
-</div>
-      <div class="info">
-        <p><strong>Name:</strong> <span id="userName">Loading...</span></p>
-        <p><strong>Email:</strong> <span id="userEmail">Loading...</span></p>
-        <p>
-          <strong>Phone:</strong> 
-          <!-- ✅ FIXED: Removed nested span structure -->
-          <span id="phoneDisplay">
-            <span id="phoneNumber">Loading...</span>
-          </span>
-          <div id="phoneInputContainer" style="display: none;">
+        <div class="hero-info">
+          <h1 id="userName">Loading...</h1>
+          <div class="chips">
+            <span class="chip"><i class="fa-solid fa-envelope"></i><span id="userEmail">Loading...</span></span>
+            <span class="chip"><i class="fa-solid fa-phone"></i>
+              <span id="phoneDisplay" title="Click to edit"><span id="phoneNumber">Loading...</span></span>
+            </span>
+            <span class="chip"><i class="fa-solid fa-calendar-check"></i>Member since <span id="memberSince">Loading...</span></span>
+          </div>
+          <div id="phoneInputContainer" style="display:none;">
             <div class="phone-input-group">
-              <input 
-                type="tel" 
-                id="phoneInput" 
-                placeholder="+234 812 345 6789"
-                pattern="[0-9+\s\-()]+"
-                maxlength="20"
-              />
-              <button id="savePhoneBtn" class="btn-save-phone">
-                <i class="fas fa-check"></i> Save
-              </button>
+              <input type="tel" id="phoneInput" placeholder="+234 812 345 6789" pattern="[0-9+\s\-()]+" maxlength="20"/>
+              <button id="savePhoneBtn" class="btn-save-phone"><i class="fas fa-check"></i> Save</button>
               <button class="btn-add-phone" onclick="cancelPhoneInput()">Cancel</button>
             </div>
           </div>
-        </p>
-        <p><strong>Member Since:</strong> <span id="memberSince">Loading...</span></p>
+        </div>
       </div>
-    </div>
+    </section>
 
-    <!-- Navigation Links -->
-    <div class="account-links">
-      <a href="cart.html" class="link-card"><i class="fa-solid fa-cart-shopping"></i> Cart <span data-cart-badge class="badge" style="display: none; margin-left: 5px; font-size: 10px; background: #ef4444; color: white; padding: 2px 6px; border-radius: 4px;">0</span></a>
-      <a href="buyers wishlist.html" class="link-card"><i class="fa-solid fa-heart"></i> Wishlist <span data-wishlist-badge class="badge" style="display: none; margin-left: 5px; font-size: 10px; background: #ef4444; color: white; padding: 2px 6px; border-radius: 4px;">0</span></a>
-      <a href="buyers order & tracking.html" class="link-card"><i class="fa-solid fa-box"></i> Order Tracking <span data-tracking-badge class="badge" style="display: none; margin-left: 5px; font-size: 10px; background: #ef4444; color: white; padding: 2px 6px; border-radius: 4px;">0</span></a>
-      <a href="shipping infor.html" class="link-card"><i class="fa-solid fa-truck"></i> Shipping Info</a>
-      <a href="save payment.html" class="link-card"><i class="fa-solid fa-credit-card"></i> saved payment methods</a>
-      <a href="purchase history.html" class="link-card"><i class="fa-solid fa-receipt"></i> Purchase History</a>
-      <a href="reviews ratings.html" class="link-card"><i class="fa-solid fa-star"></i> Reviews & Ratings</a>
-      <a href="buyers return report.html" class="link-card"><i class="fa-solid fa-arrow-right-arrow-left"></i> Returns & Refunds <span data-refund-badge class="badge" style="display: none; margin-left: 5px; font-size: 10px; background: #ef4444; color: white; padding: 2px 6px; border-radius: 4px;"></span></a>
-      <a href="account setting.html" class="link-card"><i class="fa-solid fa-gear"></i> Account Settings</a>
-      <a href="help center.html" class="link-card"><i class="fa-solid fa-headset"></i> Help Center</a>
-      <a href="logout.html" class="link-card"><i class="fa fa-sign-out" aria-hidden="true"></i> logout</a>
+    <div class="profile-layout">
+      <main class="profile-main">
+        <h3 class="section-title">Shopping</h3>
+        <div class="link-grid feature-grid">
+          <a href="cart.html" class="link-card feature"><span class="ico"><i class="fa-solid fa-cart-shopping"></i></span><span class="txt"><b>Cart</b><small>Items waiting for you</small></span><span data-cart-badge class="badge"></span></a>
+          <a href="buyers wishlist.html" class="link-card feature"><span class="ico"><i class="fa-solid fa-heart"></i></span><span class="txt"><b>Wishlist</b><small>Your saved finds</small></span><span data-wishlist-badge class="badge"></span></a>
+          <a href="buyers order & tracking.html" class="link-card feature"><span class="ico"><i class="fa-solid fa-box"></i></span><span class="txt"><b>Order Tracking</b><small>Where's my package?</small></span><span data-tracking-badge class="badge"></span></a>
+          <a href="purchase history.html" class="link-card feature"><span class="ico"><i class="fa-solid fa-receipt"></i></span><span class="txt"><b>Purchase History</b><small>Past orders & reports</small></span></a>
+        </div>
+
+        <h3 class="section-title">Support &amp; Trust</h3>
+        <div class="link-grid">
+          <a href="buyers return report.html" class="link-card"><span class="ico"><i class="fa-solid fa-arrow-right-arrow-left"></i></span><span class="txt"><b>Returns &amp; Refunds</b></span><span data-refund-badge class="badge"></span></a>
+          <a href="reviews ratings.html" class="link-card"><span class="ico"><i class="fa-solid fa-star"></i></span><span class="txt"><b>Reviews &amp; Ratings</b></span></a>
+          <a href="help center.html" class="link-card"><span class="ico"><i class="fa-solid fa-headset"></i></span><span class="txt"><b>Help Center</b></span></a>
+        </div>
+
+        <h3 class="section-title">Account</h3>
+        <div class="link-grid">
+          <a href="shipping infor.html" class="link-card"><span class="ico"><i class="fa-solid fa-truck"></i></span><span class="txt"><b>Shipping Info</b></span></a>
+          <a href="save payment.html" class="link-card"><span class="ico"><i class="fa-solid fa-credit-card"></i></span><span class="txt"><b>Saved Payments</b></span></a>
+          <a href="account setting.html" class="link-card"><span class="ico"><i class="fa-solid fa-gear"></i></span><span class="txt"><b>Account Settings</b></span></a>
+          <a href="logout.html" class="link-card danger"><span class="ico"><i class="fa-solid fa-right-from-bracket"></i></span><span class="txt"><b>Logout</b></span></a>
+        </div>
+      </main>
+
+      <aside class="ai-card" id="aiCard">
+        <div class="ai-head">
+          <span class="ai-orb"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
+          <div><b>MarketMix AI</b><small id="aiQuota">Shop smarter, shop safer</small></div>
+        </div>
+        <div class="ai-chat" id="aiChat"></div>
+        <div class="ai-chips">
+          <button data-q="Find a gift for my mum under 30k">🎁 Find a gift</button>
+          <button data-q="How do refunds work?">↩️ How refunds work</button>
+          <button data-q="Where is my order and what should I do if it's late?" data-order="1">📦 Help with an order</button>
+          <button data-q="Draft a complaint about my order" data-order="1">✍️ Draft a complaint</button>
+        </div>
+        <select id="aiOrder" aria-label="Pick an order for context">
+          <option value="">General question (no order)</option>
+        </select>
+        <div class="ai-input">
+          <input id="aiInput" maxlength="400" placeholder="Ask about products, orders, refunds…"/>
+          <button id="aiSend" aria-label="Send"><i class="fa-solid fa-paper-plane"></i></button>
+        </div>
+      </aside>
     </div>
   </div>
 
@@ -484,6 +506,173 @@ function getToken() {
   }
   setInterval(animateSplat, 2500);
 
+  </script>
+  <script>
+  (() => {
+    const $ = id => document.getElementById(id);
+    const esc = value => String(value ?? '').replace(/[&<>"']/g, character => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[character]);
+    const naira = amount => '₦' + Number(amount || 0).toLocaleString();
+    const SAFETY_RE = /\b(order|refund|return|deliver\w*|track\w*|damaged|wrong item|scam|safe|seller|complain\w*|dispute|report|escrow|late|missing|not received|draft)\b/i;
+    const chat = $('aiChat'), input = $('aiInput'), send = $('aiSend');
+    let lastFilters = null, busy = false;
+
+    const authHeaders = () => ({
+      Authorization: `Bearer ${localStorage.getItem('token')}`,
+      'Content-Type': 'application/json'
+    });
+
+    async function post(path, body) {
+      const response = await fetch(`${API_BASE_URL}/buyer/ai/${path}`, {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(35000)
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw Object.assign(new Error(result.message || 'Something went wrong'), { status: response.status });
+      }
+      return result.data;
+    }
+
+    function add(html, who = 'bot') {
+      const message = document.createElement('div');
+      message.className = `msg ${who}`;
+      message.innerHTML = html;
+      chat.appendChild(message);
+      chat.scrollTop = chat.scrollHeight;
+      return message;
+    }
+
+    const setQuota = quota => {
+      if (quota) $('aiQuota').textContent = `${Math.max(quota.limit - quota.used, 0)} of ${quota.limit} AI chats left today`;
+    };
+
+    function renderShopping(data) {
+      let html = `<div>${esc(data.summary || '')}</div>`;
+      (data.products || []).forEach(product => {
+        html += `<a class="ai-prod" href="product.html?id=${encodeURIComponent(product.id)}">
+          <img src="${esc(product.image || '')}" alt="" onerror="this.style.display='none'">
+          <div><b>${esc(product.name)}</b><span>${naira(product.price)} · ${esc(product.store || '')}${product.verified ? ' ✔' : ''}</span>
+          <span style="display:block">${esc(product.reason)}${product.needsOptions ? ' (choose options on the product page)' : ''}</span></div></a>`;
+      });
+      return html;
+    }
+
+    function safeActionUrl(value) {
+      try {
+        const url = new URL(value, window.location.href);
+        if (!['http:', 'https:'].includes(url.protocol) || url.origin !== window.location.origin) return null;
+        return `${url.pathname}${url.search}${url.hash}`;
+      } catch {
+        return null;
+      }
+    }
+
+    function renderSafety(data) {
+      let html = `<div>${esc(data.answer)}</div>`;
+      if (data.steps?.length) html += '<ol>' + data.steps.map(step => `<li>${esc(step)}</li>`).join('') + '</ol>';
+      if (data.draft_complaint) {
+        html += `<div class="draft">${esc(data.draft_complaint)}</div><button class="ai-btn" data-copy>Copy draft</button>`;
+      }
+      if (data.suggested_action) {
+        const url = safeActionUrl(data.suggested_action.url);
+        if (url) html += `<a class="ai-btn" href="${esc(url)}">${esc(data.suggested_action.label)}</a>`;
+      }
+      return html;
+    }
+
+    async function ask(text, forceSafety = false) {
+      text = text.trim();
+      if (text.length < 3 || busy) return;
+      busy = true;
+      send.disabled = true;
+      input.value = '';
+      add(esc(text), 'me');
+      const loader = add('<span class="dots"><span></span><span></span><span></span></span>');
+
+      try {
+        const orderId = $('aiOrder').value || null;
+        let output;
+        if (orderId || forceSafety || SAFETY_RE.test(text)) {
+          const data = await post('safety', { question: text, order_id: orderId || undefined });
+          output = renderSafety(data);
+          setQuota(data.quota);
+        } else {
+          const data = await post('assistant', { message: text, prev_filters: lastFilters });
+          lastFilters = data.filters || lastFilters;
+          output = renderShopping(data);
+          setQuota(data.quota);
+        }
+        loader.innerHTML = output;
+      } catch (error) {
+        loader.innerHTML = esc(error.status === 429
+          ? error.message || 'Please slow down a little.'
+          : 'Sorry, I could not answer right now. Try again shortly.');
+      } finally {
+        busy = false;
+        send.disabled = false;
+        chat.scrollTop = chat.scrollHeight;
+        input.focus();
+      }
+    }
+
+    async function loadOrders() {
+      try {
+        const response = await fetch(`${API_BASE_URL}/orders?limit=8`, { headers: authHeaders() });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.message || 'Could not load your orders.');
+
+        const seen = new Set();
+        (result.data?.orders || []).forEach(order => {
+          if (seen.has(order.order_id)) return;
+          seen.add(order.order_id);
+          const option = document.createElement('option');
+          option.value = order.order_id;
+          option.textContent = `${order.suborder_number || '#' + String(order.order_id).slice(0, 8).toUpperCase()} · ${order.seller_name || ''} · ${order.status}`;
+          $('aiOrder').appendChild(option);
+        });
+      } catch (error) {
+        add(esc(error.message || 'Could not load your orders.'), 'bot');
+      }
+    }
+
+    send.onclick = () => ask(input.value);
+    input.addEventListener('keydown', event => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        ask(input.value);
+      }
+    });
+    document.querySelector('.ai-chips').addEventListener('click', event => {
+      const button = event.target.closest('button');
+      if (!button) return;
+      if (button.dataset.order && !$('aiOrder').value && $('aiOrder').options.length > 1) {
+        $('aiOrder').selectedIndex = 1;
+      }
+      ask(button.dataset.q, Boolean(button.dataset.order));
+    });
+    chat.addEventListener('click', async event => {
+      if (!event.target.matches('[data-copy]')) return;
+      try {
+        await navigator.clipboard.writeText(event.target.previousElementSibling?.textContent || '');
+        event.target.textContent = 'Copied ✓';
+      } catch {
+        event.target.textContent = 'Copy failed';
+      }
+    });
+
+    let firstName = 'there';
+    try {
+      firstName = JSON.parse(localStorage.getItem('user') || '{}').firstName || firstName;
+    } catch (error) {
+      console.warn('Could not read the buyer name for the AI greeting.', error);
+    }
+    add(`Hi ${esc(firstName)} 👋 I can find products, explain refunds and escrow, help with an order, or draft a complaint. What do you need?`);
+    loadOrders();
+  })();
   </script>
 </body>
 </html>
