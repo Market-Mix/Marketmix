@@ -192,6 +192,13 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // Render product immediately
   renderProduct(product, initialSelections);
+  if (isRealProduct && product.store_id) {
+    const button = document.createElement('button');
+    button.textContent = 'Is this seller safe?';
+    button.style.cssText = 'background:none;border:1px solid #FF7A00;color:#FF7A00;border-radius:8px;padding:6px 10px;cursor:pointer';
+    button.onclick = () => window.openSafety({ storeId: product.store_id, question: 'Is this seller safe?' });
+    document.getElementById('shop-rating')?.after(button);
+  }
   if (productStoreId && !urlStoreId) {
     syncStoreParam(productStoreId);
     Object.assign(headers, scopedHeaders({ 'Content-Type': 'application/json' }, productStoreId));

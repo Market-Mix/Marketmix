@@ -1,12 +1,9 @@
-Prompt 2: Shopping Safety and Dispute Assistant
+problems: 
+1. Multi-seller escrow: _fulfillOrder creates one escrow row, for the first seller, with the whole order total. Fix this before real multi-vendor money flows.
+2. 
+Failed reports are still saved: in submitReport, move the escrow check above the INSERT.
+3. 48-hour release: it can pay a seller before the item arrives, and refund cases don't stop it. I'd review that rule. If you change it, update buyerPolicy.js and the checkout text too.
 
-I have a MarketMix buyer AI (files attached) using generateJSON, buyerAiQuota and ai_usage logging with task names prefixed "buyer_". Add a Shopping Safety Assistant as POST /api/buyer/ai/safety. Give me SNIPPETS ONLY (no full-file rewrites), minimal tokens.
-Requirements:
-- Create ai/buyerPolicy.js: a static policy object from MarketMix's real mechanics: payment held in escrow; auto-release 48h if not marked delivered, 24h after buyer confirms delivery; buyer has 24h after confirming delivery to report an issue (orders/:id/report); refund cases (refunds/create) with seller 48h window then auto-escalation to MarketMix; MarketMix admin decision; seller picks return-product or returnless refund; return deadline 3-14 days; refund chat; support tickets. Do not invent anything else.
-- Optional body: {question, seller_store_id?, order_id?}. Tools from DB (parameterized SQL): seller facts for a store (is_verified, rating, review count, total completed orders, months on platform) and, if order_id given and owned by the buyer, its status, payment_status, delivery_confirmed_at, vendor_order status and whether an escrow row exists (held/released/disputed).
-- LLM system prompt: answer only from "policy" and "facts" JSON; never declare a seller fraudulent, never promise a refund or timeline beyond the policy; for seller safety questions only report verified facts and say these are indicators not guarantees; for problem situations (not delivered, wrong item, damaged) give step-by-step what the buyer can do in MarketMix, which page to use, and what evidence to prepare; return JSON {answer, steps:string[], suggested_action:{label,url}|null, draft_complaint:string|null}. Draft complaint only when asked, under 600 chars, factual, no accusations.
-- Validate suggested_action.url against an allowlist of real buyer pages (buyers%20return%20report.html, buyers%20order%20%26%20tracking.html, help%20center.html).
-- Frontend snippets: a "Is this seller safe?" button on product.html, a collapsible "How your payment is protected" panel on checkout.html step 4, and a "Need help with this order?" button on view detail.html and buyers order & tracking.html that opens a chat-style panel calling the endpoint.
 
 Prompt 3: AI Review Summarizer
 

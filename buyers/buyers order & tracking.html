@@ -207,6 +207,7 @@ function getToken() {
     &copy; 2025 MarketMix. All Rights Reserved.
   </footer>
   <script src="notification-manager.js"></script>
+  <script src="js/safety-assistant.js"></script>
   <script>
 
     function getBuyerId() {
@@ -239,7 +240,8 @@ async function loadOrders() {
   const res = await fetch(`${API_BASE}/orders`, { headers: { Authorization: `Bearer ${token}` } });
   const data = await res.json();
   const orders = data.data?.orders || []; // flat: one card per vendor suborder
-  document.getElementById('ordersContainer').innerHTML = orders.length ? orders.map(vo => {
+  const container = document.getElementById('ordersContainer');
+  container.innerHTML = orders.length ? orders.map((vo, index) => {
     const items = vo.items || [], first = items[0] || {};
     const extra = items.length > 1 ? `+${items.length-1} more` : '';
     const date = new Date(vo.created_at).toLocaleDateString('en-NG',{day:'numeric',month:'short',year:'numeric'});
@@ -258,10 +260,17 @@ async function loadOrders() {
       <div class="order-actions">
         <p style="margin:10px 0 0;font-weight:600">Total: ₦${Number((+vo.subtotal||0)+(+vo.shipping_fee||0)).toLocaleString()}</p>
         <button class="btn btn-view" onclick="viewOrder('${vo.vendor_order_id}')">View Details</button>
+        <button class="btn safety-order-help" data-order-index="${index}">Need help with this order?</button>
         ${['pending','confirmed','processing'].includes(vo.status) ? `<button class="btn" style="background:#ef4444;color:#fff" onclick="cancelOrder('${vo.vendor_order_id}',this)">Cancel</button>` : ''}
       </div>
     </div>`;
   }).join('') : '<p style="text-align:center;color:#64748b">No orders yet.</p>';
+  container.querySelectorAll('.safety-order-help').forEach(button => {
+    button.addEventListener('click', () => {
+      const order = orders[Number(button.dataset.orderIndex)];
+      if (order) window.openSafety({ orderId: order.order_id, question: 'I need help with this order' });
+    });
+  });
 }
 
 function trackingSteps(status) {

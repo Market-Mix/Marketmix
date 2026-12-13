@@ -901,7 +901,11 @@ async function loadOrders(page = 1) {
     
     // Check for success (backend returns status: 'success')
     if (data.status === 'success' || data.success) {
-      const orders = data.data.orders || [];
+      const orders = (data.data.orders || []).map(o => ({
+        ...o,
+        id: o.order_id,
+        total_amount: +o.subtotal + +o.shipping_fee
+      }));
       const pagination = data.data.pagination || {};
       
       console.log(`📊 Orders received: ${orders.length} orders`);
