@@ -55,7 +55,12 @@ function getToken() {
     <div id="alertContainer"></div>
 
     <section class="profile-hero">
-      <div class="hero-banner"></div>
+      <div class="hero-banner" id="heroBanner">
+        <input type="file" id="headerPhotoInput" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif" aria-label="Choose a header photo" hidden>
+        <button type="button" class="header-photo-button" id="headerPhotoButton">
+          <i class="fa-solid fa-camera"></i><span>Change header photo</span>
+        </button>
+      </div>
       <div class="hero-body">
         <div id="profileImage" style="width:110px;height:110px;border-radius:50%;background:linear-gradient(135deg,#FF7A00,#E06A00);display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 4px 16px rgba(255,122,0,0.35);overflow:hidden;position:relative;">
           <div id="logoSplat" style="position:absolute;transition:transform 0.6s cubic-bezier(.68,-0.55,.27,1.55),top 0.6s cubic-bezier(.68,-0.55,.27,1.55),left 0.6s cubic-bezier(.68,-0.55,.27,1.55);top:50%;left:50%;transform:translate(-50%,-50%)">
@@ -176,6 +181,7 @@ function getToken() {
     // =====================================================
     document.addEventListener('DOMContentLoaded', async function() {
       console.log('📄 Loading buyer profile...');
+      setupHeaderPhotoControls();
       await loadUserProfile();
       setupPhoneClickHandler();
       updateCartBadges();
@@ -277,6 +283,7 @@ function getToken() {
         document.getElementById('loadingOverlay').style.display = 'none';
 
         // Populate user data from localStorage first (for instant display)
+        applyHeaderImage(user.avatar_url);
         if (user.firstName && user.lastName) {
           document.getElementById('userName').textContent = `${user.firstName} ${user.lastName}`;
         }
@@ -319,6 +326,7 @@ function getToken() {
             
             // Update localStorage with fresh data
             localStorage.setItem('user', JSON.stringify(freshUser));
+            applyHeaderImage(freshUser.avatar_url);
 
             // Update UI with fresh data
             document.getElementById('userName').textContent = `${freshUser.firstName} ${freshUser.lastName}`;
@@ -346,6 +354,111 @@ function getToken() {
         document.getElementById('loadingOverlay').style.display = 'none';
         showAlert('error', 'Could not load profile data');
       }
+    }
+
+    let currentHeaderImageUrl = null;
+
+    function safeHeaderImageUrl(value) {
+      if (typeof value !== 'string' || !value.trim()) return null;
+      try {
+        const url = new URL(value);
+        return url.protocol === 'https:' ? url.href : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function applyHeaderImage(value) {
+      const banner = document.getElementById('heroBanner');
+      const imageUrl = safeHeaderImageUrl(value);
+      currentHeaderImageUrl = imageUrl;
+      banner.classList.toggle('has-image', Boolean(imageUrl));
+      banner.style.backgroundImage = imageUrl ? `url("${imageUrl}")` : '';
+    }
+
+    function setupHeaderPhotoControls() {
+      const input = document.getElementById('headerPhotoInput');
+      const banner = document.getElementById('heroBanner');
+      const uploadButton = document.getElementById('headerPhotoButton');
+      const defaultButtonContent = uploadButton.innerHTML;
+
+      uploadButton.addEventListener('click', () => input.click());
+      input.addEventListener('change', async () => {
+        const file = input.files && input.files[0];
+        if (!file) return;
+        if (!['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/heic', 'image/heif'].includes(file.type)) {
+          showAlert('error', 'Choose a JPG, PNG, WebP, AVIF, or HEIC image.');
+          input.value = '';
+          return;
+        }
+        if (file.size > 5 * 1024 * 1024) {
+          showAlert('error', 'Header photos must be under 5MB.');
+          input.value = '';
+          return;
+        }
+
+        const previousImageUrl = currentHeaderImageUrl;
+        const previewUrl = URL.createObjectURL(file);
+        banner.classList.add('has-image');
+        banner.style.backgroundImage = `url("${previewUrl}")`;
+        input.disabled = true;
+        uploadButton.disabled = true;
+        uploadButton.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Uploading…</span>';
+
+        try {
+          const formData = new FormData();
+          formData.append('file', file);
+          formData.append('upload_preset', window.CLOUDINARY_UNSIGNED_UPLOAD_PRESET || 'marketmix_refunds');
+          formData.append('folder', 'marketmix/buyer_headers');
+          formData.append('public_id', `buyer_header_${Date.now()}`);
+
+          const uploadResponse = await fetch(
+            window.CLOUDINARY_UPLOAD_URL || 'https://api.cloudinary.com/v1_1/dioy51alg/auto/upload',
+            { method: 'POST', body: formData }
+          );
+          const uploadResult = await uploadResponse.json();
+          const uploadedUrl = safeHeaderImageUrl(uploadResult.secure_url);
+          if (!uploadResponse.ok || !uploadedUrl) {
+            throw new Error(uploadResult.error?.message || 'Could not upload the header photo.');
+          }
+
+          const token = localStorage.getItem('token');
+          const saveResponse = await fetch(`${API_BASE_URL}/auth/update-profile`, {
+            method: 'PUT',
+            headers: {
+              Authorization: `Bearer ${token}`,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ avatar_url: uploadedUrl })
+          });
+          const saveResult = await saveResponse.json();
+          if (!saveResponse.ok || saveResult.status !== 'success') {
+            throw new Error(saveResult.message || 'Could not save the header photo to your profile.');
+          }
+
+          const verifyResponse = await fetch(`${API_BASE_URL}/auth/me`, {
+            headers: { Authorization: `Bearer ${token}` }
+          });
+          const verifyResult = await verifyResponse.json();
+          if (!verifyResponse.ok || verifyResult.data?.user?.avatar_url !== uploadedUrl) {
+            throw new Error('The photo uploaded, but could not be confirmed as saved to your profile.');
+          }
+
+          localStorage.setItem('user', JSON.stringify(verifyResult.data.user));
+          applyHeaderImage(uploadedUrl);
+          showAlert('success', 'Header photo updated successfully.');
+        } catch (error) {
+          applyHeaderImage(previousImageUrl);
+          console.error('Header photo upload failed:', error);
+          showAlert('error', error.message || 'Could not update the header photo.');
+        } finally {
+          URL.revokeObjectURL(previewUrl);
+          input.disabled = false;
+          uploadButton.disabled = false;
+          input.value = '';
+          uploadButton.innerHTML = defaultButtonContent;
+        }
+      });
     }
 
     // =====================================================

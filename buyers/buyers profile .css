@@ -5,7 +5,12 @@ body{font-family:'Segoe UI',sans-serif;margin:0;background:var(--cream);color:#3
 
 /* HERO */
 .profile-hero{background:#fff;border-radius:20px;box-shadow:0 4px 24px rgba(0,0,0,.07);overflow:hidden;margin-bottom:24px}
-.hero-banner{height:110px;background:linear-gradient(120deg,var(--brand),var(--brand-d) 60%,#ffb066)}
+.hero-banner{position:relative;height:110px;background:linear-gradient(120deg,var(--brand),var(--brand-d) 60%,#ffb066);background-position:center;background-size:cover}
+.hero-banner.has-image::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.08),transparent 48%,rgba(0,0,0,.3));pointer-events:none}
+.header-photo-button{position:absolute;top:16px;right:20px;z-index:1;display:inline-flex;align-items:center;gap:8px;padding:9px 13px;border:1px solid rgba(255,255,255,.55);border-radius:999px;background:rgba(17,24,39,.68);color:#fff;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:background .2s,transform .2s}
+.header-photo-button:hover{background:rgba(17,24,39,.88);transform:translateY(-1px)}
+.header-photo-button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.header-photo-button:disabled{opacity:.7;cursor:wait}
 .hero-body{display:flex;gap:22px;align-items:flex-end;flex-wrap:wrap;padding:0 28px 24px;margin-top:-55px}
 #profileImage{border:4px solid #fff}
 .hero-info{flex:1;min-width:240px;padding-top:60px}
@@ -83,8 +88,13 @@ body.ai-open{overflow:hidden}
 /* RESPONSIVE */
 @media(max-width:600px){
   .profile-container{margin-top:50px;padding:0 12px}
-  .hero-body{padding:0 18px 20px;margin-top:-40px}
-  .hero-info{padding-top:12px}
+  .hero-body{flex-direction:column;align-items:center;gap:14px;padding:0 18px 20px;margin-top:-40px}
+  .hero-info{width:100%;min-width:0;padding-top:0;text-align:center}
+  .hero-info h1{overflow-wrap:anywhere}
+  .chips{justify-content:center}
+  .chip{max-width:100%;flex-wrap:wrap;overflow-wrap:anywhere;text-align:left}
+  #phoneInputContainer{width:100%;max-width:360px;margin:12px auto 0}
+  .header-photo-button{top:12px;right:12px;padding:9px 11px}
   .feature-grid{grid-template-columns:1fr}
   .ai-card{right:0;left:0;bottom:0;width:100%;max-width:100%;border-radius:20px 20px 0 0;transform:translateY(100%);transform-origin:bottom}
   .ai-chat{height:45vh}
@@ -235,4 +245,26 @@ body.ai-open{overflow:hidden}
       border-top-color: #667eea;
       border-radius: 50%;
       animation: spin 0.8s linear infinite;
+    }
+
+    @media (max-width: 600px) {
+      .phone-input-group {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        align-items: stretch;
+      }
+
+      .phone-input-group input {
+        grid-column: 1 / -1;
+        width: 100%;
+        min-width: 0;
+        min-height: 44px;
+        box-sizing: border-box;
+        font-size: 16px;
+      }
+
+      .phone-input-group button {
+        min-height: 44px;
+      }
     }
