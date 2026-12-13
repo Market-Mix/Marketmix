@@ -879,21 +879,24 @@ async function checkPrice(mode) {
   const out = document.getElementById(e ? 'editPriceAdvice' : 'addPriceAdvice');
   const price = parsePriceInput(document.getElementById(e ? 'editPrice' : 'newProductPrice').value);
   if (!price) { out.textContent = 'Enter a price first.'; return; }
+  const subcategoryId = document.getElementById(e ? 'editSubcategory' : 'newProductSubcategory').value;
   out.textContent = 'Checking…';
   try {
     const res = await StoreManager.apiFetch('/seller/ai/price-advice', {
       method: 'POST',
       body: JSON.stringify({
         seller_price: price,
-        subcategory_id: document.getElementById(e ? 'editSubcategory' : 'newProductSubcategory').value || null,
+        subcategory_id: subcategoryId || null,
         product_id: e ? editingProductId : null
       })
     });
     if (res.status !== 'success') throw new Error(res.message);
-    const { facts: f, warning, peers, advice } = res.data;
+    const { facts: f, warning, peers, market, advice } = res.data;
     out.textContent = warning ||
       [`You receive ₦${f.you_enter.toLocaleString()}. Buyers see ₦${f.buyer_sees.toLocaleString()} (includes ${f.platform_fee_percent}% MarketMix fee).`,
+       !subcategoryId && 'Select a subcategory for market comparison.',
        peers && `Your ${peers.count} similar products: ₦${peers.lowest.toLocaleString()} – ₦${peers.highest.toLocaleString()} (median ₦${peers.median.toLocaleString()}).`,
+       market && `Other sellers (${market.count} listings): ₦${market.lowest.toLocaleString()} – ₦${market.highest.toLocaleString()} (median ₦${market.median.toLocaleString()}).`,
        advice].filter(Boolean).join('\n');
   } catch (err) { out.textContent = err.message || 'Could not check price.'; }
 }
