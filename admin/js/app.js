@@ -65,6 +65,7 @@ function toggleProfileDropdown() {
 function handleLogout() {
   // Clear session
   localStorage.removeItem('adminSession');
+  localStorage.removeItem('adminToken');
   localStorage.removeItem('adminUsername');
   
   // Show logout message

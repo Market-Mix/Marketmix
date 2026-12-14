@@ -24,42 +24,48 @@ function formatRefundAmount(value) {
   return window.formatCurrency(value);
 }
 
-window.escapeHtml = window.escapeHtml || function escapeHtml(text) {
-  if (text === undefined || text === null) return '';
-  return String(text)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;');
-};
-
 // Sellers Management
-async function fetchAdminSellers(search = '', status = 'All') {
-  const params = new URLSearchParams({ page: 1, limit: 100 });
-  if (search) params.set('search', search);
-  if (status && status !== 'All') params.set('status', status.toLowerCase());
-  const res = await fetch(`${ADMIN_API_BASE}/admin/sellers?${params}`, { headers: getAdminAuthHeaders() });
-  const body = await res.json().catch(() => null);
-  if (!res.ok) throw new Error(body?.message || 'Failed to load sellers');
-  return body?.data?.sellers || [];
+async function suspendSeller(id) {
+  const reason = prompt('Suspension reason:');
+  if (!reason?.trim()) return;
+  const duration = prompt('Duration: 1week, 2weeks, 1month, or indefinite', '1week');
+  if (!['1week', '2weeks', '1month', 'indefinite'].includes(duration)) {
+    alert('Invalid duration');
+    return;
+  }
+  if (!confirm('Suspend this seller account?')) return;
+
+  try {
+    await submitSellerSuspension(id, duration, reason);
+    showToast('Seller suspended');
+    viewAdminSeller(id);
+  } catch (error) {
+    showToast(error.message || 'Failed to suspend seller', 'error');
+  }
 }
 
-async function suspendSeller(id) {
-  if (!confirm('Suspend this seller account?')) return;
-  const res = await fetch(`${ADMIN_API_BASE}/admin/sellers/${id}/suspend`, { method: 'POST', headers: getAdminAuthHeaders() });
-  if (res.ok) { showToast('Seller suspended'); viewAdminSeller(id); } else showToast('Failed to suspend seller', 'error');
+async function submitSellerSuspension(sellerId, duration, reason) {
+  const res = await fetch(`${ADMIN_API_BASE}/admin/sellers/${sellerId}/suspend`, {
+    method: 'POST',
+    headers: { ...getAdminAuthHeaders(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ duration, reason })
+  });
+  const body = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(body?.message || 'Failed to suspend seller');
 }
 
 function openSuspendModal(sellerId) {
   const reason = prompt('Suspension reason:');
-  if (!reason) return;
+  if (!reason?.trim()) return;
   const duration = prompt('Duration: 1week, 2weeks, 1month, or indefinite', '1week');
   if (!['1week', '2weeks', '1month', 'indefinite'].includes(duration)) return alert('Invalid duration');
-  fetch(`${ADMIN_API_BASE}/admin/sellers/${sellerId}/suspend`, {
-    method: 'POST', headers: getAdminAuthHeaders(),
-    body: JSON.stringify({ duration, reason })
-  }).then(r => r.json()).then(() => { showToast('Seller suspended'); viewAdminSeller(sellerId); });
+
+  submitSellerSuspension(sellerId, duration, reason)
+    .then(() => {
+      showToast('Seller suspended');
+      viewAdminSeller(sellerId);
+    })
+    .catch(error => showToast(error.message || 'Failed to suspend seller', 'error'));
 }
 
 async function reactivateSeller(id) {

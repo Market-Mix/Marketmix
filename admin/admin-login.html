@@ -170,6 +170,11 @@
           throw new Error(data?.message || 'Invalid username or password');
         }
 
+        const user = data?.data?.user || data?.user;
+        if (user?.role !== 'admin') {
+          throw new Error('Not an admin account');
+        }
+
         const token = data?.data?.token || data?.token || '';
         if (!token) {
           throw new Error('The backend did not return an authentication token.');
@@ -180,7 +185,7 @@
           username: username,
           email: username,
           token: token,
-          user: data?.data?.user || data?.user || null,
+          user: user,
           loginTime: new Date().toISOString()
         }));
 

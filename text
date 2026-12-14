@@ -3,4 +3,5 @@ problems:
 2. Failed reports are still saved: in submitReport, move the escrow check above the INSERT.
 3. 48-hour release: it can pay a seller before the item arrives, and refund cases don't stop it. I'd review that rule. If you change it, update buyerPolicy.js and the checkout text too.
 4. buyerPolicy.auto_release and routes/cron.routes.js release escrow 48h after payment even if the order was never delivered. Courier deliveries that take longer than 2 days would pay the seller before the buyer receives the item. Consider requiring status IN ('shipped','delivered') and a minimum time since shipment before auto-release. The AI currently tells buyers this 48h rule as policy, so update both together.
-
+5. clicking on the like icon opens up the product page.
+6. 

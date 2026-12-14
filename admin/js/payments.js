@@ -1,3 +1,4 @@
+(function () {
 const paymentsData = [
   {
     id: 'TXN-10482',
@@ -544,3 +545,4 @@ if (document.readyState === 'loading') {
 }
 
 window.initializePaymentsPage = initializePaymentsPage;
+})();

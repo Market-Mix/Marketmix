@@ -1,3 +1,4 @@
+(function () {
 const notificationsData = [
   { id: 'NTF-1001', title: 'Flash Sale Starts Tomorrow', audience: 'All', type: 'System', priority: 'High', status: 'Scheduled', sentDate: '2026-08-05', recipients: 12000, delivered: 0, opened: 0, clicked: 0, failed: 0, createdBy: 'System' },
   { id: 'NTF-1002', title: 'Withdrawal Approved', audience: 'Sellers', type: 'User', priority: 'Medium', status: 'Sent', sentDate: '2026-07-31', recipients: 3200, delivered: 3180, opened: 2800, clicked: 1200, failed: 20, createdBy: 'Finance Admin' },
@@ -205,3 +206,4 @@ function initializeNotificationsPage() {
 }
 
 window.initializeNotificationsPage = initializeNotificationsPage;
+})();

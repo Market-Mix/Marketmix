@@ -1,3 +1,4 @@
+(function () {
 const withdrawalsState = {
   filters: {
     search: '',
@@ -848,3 +849,5 @@ if (document.readyState === 'loading') {
 }
 
 window.initializeWithdrawalsPage = initializeWithdrawalsPage;
+window.openWithdrawalDrawer = openWithdrawalDrawer;
+})();

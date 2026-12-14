@@ -1,6 +1,8 @@
 // Product actions: toggle status, delete
 function toggleProductStatus(id) {
-  const p = dummyData.products.find(x => x.id === id);
+  const data = window.dummyData;
+  if (!data) return showToast('Product data is not available yet', 'error');
+  const p = data.products.find(x => x.id === id);
   if (!p) return showToast('Product not found', 'error');
   p.status = p.status === 'Active' ? 'Inactive' : 'Active';
   showToast(`Product ${p.status === 'Active' ? 'activated' : 'deactivated'}`);
@@ -8,9 +10,11 @@ function toggleProductStatus(id) {
 }
 
 function deleteProduct(id) {
-  const idx = dummyData.products.findIndex(x => x.id === id);
+  const data = window.dummyData;
+  if (!data) return showToast('Product data is not available yet', 'error');
+  const idx = data.products.findIndex(x => x.id === id);
   if (idx === -1) return showToast('Product not found', 'error');
-  dummyData.products.splice(idx, 1);
+  data.products.splice(idx, 1);
   showToast('Product deleted');
   renderProducts();
 }
