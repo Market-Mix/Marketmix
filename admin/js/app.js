@@ -201,7 +201,7 @@ function renderPayments() {
   content.innerHTML = '<div class="rounded-lg border border-gray-200 bg-white p-6 text-sm text-gray-600 shadow-sm">Loading payments module...</div>';
 
   ensureStylesheet(new URL('css/payments.css', window.location.href).href);
-  ensureScript(new URL('js/payments.js', window.location.href).href, () => {
+  ensureScript(new URL('js/payments.js?v=1', window.location.href).href, () => {
     const paymentsUrl = new URL('payments.html', window.location.href).href;
 
     loadHtmlFile(paymentsUrl)
@@ -238,7 +238,7 @@ function renderReviews() {
   content.innerHTML = '<div class="rounded-lg border border-gray-200 bg-white p-6 text-sm text-gray-600 shadow-sm">Loading reviews module...</div>';
 
   ensureStylesheet(new URL('css/reviews.css', window.location.href).href);
-  ensureScript(new URL('js/reviews.js', window.location.href).href, () => {
+  ensureScript(new URL('js/reviews.js?v=1', window.location.href).href, () => {
     const reviewsUrl = new URL('reviews.html', window.location.href).href;
 
     loadHtmlFile(reviewsUrl)
@@ -275,7 +275,7 @@ function renderWithdrawals() {
   content.innerHTML = '<div class="rounded-lg border border-gray-200 bg-white p-6 text-sm text-gray-600 shadow-sm">Loading withdrawals module...</div>';
 
   ensureStylesheet(new URL('css/withdrawals.css', window.location.href).href);
-  ensureScript(new URL('js/withdrawals.js', window.location.href).href, () => {
+  ensureScript(new URL('js/withdrawals.js?v=1', window.location.href).href, () => {
     const withdrawalsUrl = new URL('withdrawals.html', window.location.href).href;
 
     loadHtmlFile(withdrawalsUrl)
@@ -312,7 +312,7 @@ function renderSupportCenter() {
   content.innerHTML = '<div class="rounded-lg border border-gray-200 bg-white p-6 text-sm text-gray-600 shadow-sm">Loading support center module...</div>';
 
   ensureStylesheet(new URL('css/support-center.css', window.location.href).href);
-  ensureScript(new URL('js/support-center.js', window.location.href).href, () => {
+  ensureScript(new URL('js/support-center.js?v=2', window.location.href).href, () => {
     const supportCenterUrl = new URL('support-center.html', window.location.href).href;
 
     loadHtmlFile(supportCenterUrl)
@@ -348,7 +348,7 @@ function renderNotifications() {
   content.innerHTML = '<div class="rounded-lg border border-gray-200 bg-white p-6 text-sm text-gray-600 shadow-sm">Loading notifications module...</div>';
 
   ensureStylesheet(new URL('css/notifications-center.css', window.location.href).href);
-  ensureScript(new URL('js/notifications-center.js', window.location.href).href, () => {
+  ensureScript(new URL('js/notifications-center.js?v=2', window.location.href).href, () => {
     const notificationsUrl = new URL('notifications-center.html', window.location.href).href;
 
     loadHtmlFile(notificationsUrl)
@@ -385,7 +385,7 @@ function renderWebsiteCMS() {
   content.innerHTML = '<div class="rounded-lg border border-gray-200 bg-white p-6 text-sm text-gray-600 shadow-sm">Loading Website CMS...</div>';
 
   ensureStylesheet(new URL('css/website-cms.css', window.location.href).href);
-  ensureScript(new URL('js/website-cms.js', window.location.href).href, () => {
+  ensureScript(new URL('js/website-cms.js?v=2', window.location.href).href, () => {
     const url = new URL('website-cms.html', window.location.href).href;
     loadHtmlFile(url)
       .then(html => {
@@ -421,7 +421,7 @@ function renderAnalyticsDashboard() {
   content.innerHTML = '<div class="rounded-lg border border-gray-200 bg-white p-6 text-sm text-gray-600 shadow-sm">Loading Analytics Dashboard...</div>';
 
   ensureStylesheet(new URL('css/analytics-dashboard.css', window.location.href).href);
-  ensureScript(new URL('js/analytics-dashboard.js', window.location.href).href, () => {
+  ensureScript(new URL('js/analytics-dashboard.js?v=2', window.location.href).href, () => {
     const url = new URL('analytics-dashboard.html', window.location.href).href;
     loadHtmlFile(url)
       .then(html => {
@@ -457,7 +457,7 @@ function renderCouponsPromotions() {
   content.innerHTML = '<div class="rounded-lg border border-gray-200 bg-white p-6 text-sm text-gray-600 shadow-sm">Loading Coupons & Promotions...</div>';
 
   ensureStylesheet(new URL('css/coupons-promotions.css', window.location.href).href);
-  ensureScript(new URL('js/coupons-promotions.js', window.location.href).href, () => {
+  ensureScript(new URL('js/coupons-promotions.js?v=2', window.location.href).href, () => {
     const url = new URL('coupons-promotions.html', window.location.href).href;
     loadHtmlFile(url)
       .then(html => {
@@ -493,7 +493,7 @@ function renderAuditLogs() {
   content.innerHTML = '<div class="rounded-lg border border-gray-200 bg-white p-6 text-sm text-gray-600 shadow-sm">Loading Audit Logs...</div>';
 
   ensureStylesheet(new URL('css/audit-logs.css', window.location.href).href);
-  ensureScript(new URL('js/audit-logs.js', window.location.href).href, () => {
+  ensureScript(new URL('js/audit-logs.js?v=2', window.location.href).href, () => {
     const url = new URL('audit-logs.html', window.location.href).href;
     loadHtmlFile(url)
       .then(html => {
@@ -529,7 +529,7 @@ function renderRolesPermissions() {
   content.innerHTML = '<div class="rounded-lg border border-gray-200 bg-white p-6 text-sm text-gray-600 shadow-sm">Loading Roles & Permissions...</div>';
 
   ensureStylesheet(new URL('css/roles-permissions.css', window.location.href).href);
-  ensureScript(new URL('js/roles-permissions.js', window.location.href).href, () => {
+  ensureScript(new URL('js/roles-permissions.js?v=2', window.location.href).href, () => {
     const url = new URL('roles-permissions.html', window.location.href).href;
     loadHtmlFile(url)
       .then(html => {
@@ -586,7 +586,7 @@ function loadPage(page) {
     reports: renderReports,
     returns: renderReturns,
     'debt-adjustments': renderDebtAdjustments,
-    'admin-users': renderAdminUsers,
+    'admin-users': renderRolesPermissions,
     settings: renderSettings,
     profile: renderProfile
   };
@@ -838,19 +838,17 @@ function renderTable(columns, data, actions = []) {
     columns.forEach(col => {
       const key = mapLabelToKey(col, row);
       let val = row[key];
-      let displayVal = val == null ? '' : val;
+      let displayVal = val && val.__html !== undefined ? val.__html : escapeHtml(val == null ? '' : val);
+      const raw = String(val ?? '');
 
-      // format status badges
-      if (typeof displayVal === 'string') {
-        if (['Active','Approved','Delivered'].includes(displayVal)) {
-          displayVal = `<span class="px-3 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-800">${displayVal}</span>`;
-        } else if (['Pending','Processing','Shipped'].includes(displayVal)) {
-          displayVal = `<span class="px-3 py-1 rounded-full text-xs font-semibold bg-yellow-100 text-yellow-800">${displayVal}</span>`;
-        } else if (['Suspended','Inactive','Out of Stock'].includes(displayVal)) {
-          displayVal = `<span class="px-3 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-800">${displayVal}</span>`;
-        } else if (displayVal === 'Low Stock') {
-          displayVal = `<span class="px-3 py-1 rounded-full text-xs font-semibold bg-orange-100 text-orange-800">Low Stock</span>`;
-        }
+      if (['Active', 'Approved', 'Delivered', 'Paid', 'Completed'].includes(raw)) {
+        displayVal = `<span class="px-3 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-800">${displayVal}</span>`;
+      } else if (['Pending', 'Processing', 'Shipped'].includes(raw)) {
+        displayVal = `<span class="px-3 py-1 rounded-full text-xs font-semibold bg-yellow-100 text-yellow-800">${displayVal}</span>`;
+      } else if (['Suspended', 'Inactive', 'Out of Stock', 'Failed', 'Rejected', 'Disabled'].includes(raw)) {
+        displayVal = `<span class="px-3 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-800">${displayVal}</span>`;
+      } else if (raw === 'Low Stock') {
+        displayVal = `<span class="px-3 py-1 rounded-full text-xs font-semibold bg-orange-100 text-orange-800">${displayVal}</span>`;
       }
 
       html += `<td class="px-6 py-4 text-sm text-gray-700 dark:text-gray-300">${displayVal}</td>`;
@@ -1014,23 +1012,6 @@ function deleteSeller(id) {
   showToast('Seller deletion is not implemented because no real backend workflow exists.', 'error');
 }
 
-// Buyer actions: toggle status, delete
-function toggleBuyerStatus(id) {
-  const b = dummyData.buyers.find(x => x.id === id);
-  if (!b) return showToast('Buyer not found', 'error');
-  b.status = b.status === 'Active' ? 'Suspended' : 'Active';
-  showToast(`Buyer ${b.status === 'Active' ? 'activated' : 'suspended'}`);
-  if (currentPage === 'buyers') renderBuyers(); else if (typeof viewBuyer === 'function') try { viewBuyer(id); } catch(e){}
-}
-
-function deleteBuyer(id) {
-  const idx = dummyData.buyers.findIndex(x => x.id === id);
-  if (idx === -1) return showToast('Buyer not found', 'error');
-  dummyData.buyers.splice(idx, 1);
-  showToast('Buyer deleted');
-  renderBuyers();
-}
-
 // Card component
 function renderCard(title, value, icon, color = 'blue') {
   const colors = {
@@ -1067,36 +1048,20 @@ function closePasswordModal() {
   document.getElementById('passwordModal').classList.add('hidden');
 }
 
-function savePassword() {
-  const currentPass = document.getElementById('currentPass').value;
-  const newPass = document.getElementById('newPass').value;
-  const confirmPass = document.getElementById('confirmPass').value;
-  
-  // Basic validation
-  if (!currentPass || !newPass || !confirmPass) {
-    showToast('Please fill in all fields', 'error');
-    return;
-  }
-  
-  if (newPass !== confirmPass) {
-    showToast('New passwords do not match', 'error');
-    return;
-  }
-  
-  if (newPass.length < 6) {
-    showToast('Password must be at least 6 characters', 'error');
-    return;
-  }
-  
-  // Simulate validation (in real app, verify with backend)
-  if (currentPass !== 'admin123') {
-    showToast('Current password is incorrect', 'error');
-    return;
-  }
-  
-  // Update password (in real app, send to backend)
-  showToast('Password changed successfully', 'success');
-  closePasswordModal();
+async function savePassword() {
+  const [c, n, f] = ['currentPass', 'newPass', 'confirmPass'].map(id => document.getElementById(id).value);
+  if (n !== f || n.length < 8) return showToast('Passwords must match and be 8+ chars', 'error');
+  try {
+    const r = await fetch(`${ADMIN_API_BASE}/auth/change-password`, {
+      method: 'PUT',
+      headers: { ...getAdminAuthHeaders(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ currentPassword: c, newPassword: n })
+    });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.message || `HTTP ${r.status}`);
+    showToast('Password changed');
+    closePasswordModal();
+  } catch (e) { showToast(e.message, 'error'); }
 }
 
 // Returns & Refunds Functions
@@ -1213,106 +1178,4 @@ async function denyReturnConfirmed(id, reason) {
 
 function deleteReturn(id) {
   showToast('Delete action is not supported for backend refund cases.', 'error');
-}
-
-// Category Functions
-function toggleCategoryStatus(id) {
-  const category = dummyData.categories.find(c => c.id === id);
-  if (category) {
-    category.status = category.status === 'Active' ? 'Inactive' : 'Active';
-    showToast(`Category ${category.status === 'Active' ? 'activated' : 'deactivated'} successfully`, 'success');
-    renderCategories();
-  }
-}
-
-function deleteCategory(id) {
-  const index = dummyData.categories.findIndex(c => c.id === id);
-  if (index > -1) {
-    dummyData.categories.splice(index, 1);
-    showToast('Category deleted successfully', 'success');
-    renderCategories();
-  }
-}
-
-// Transaction Functions
-function approveWithdrawal(id) {
-  const withdrawal = dummyData.withdrawals.find(w => w.id === id);
-  if (withdrawal) {
-    withdrawal.status = 'Approved';
-    showToast('Withdrawal request approved successfully', 'success');
-    renderTransactions();
-  }
-}
-
-// Admin Users Functions
-let currentEditingAdminId = null;
-
-function openAddAdminUserModal() {
-  currentEditingAdminId = null;
-  document.getElementById('adminUserTitle').textContent = 'Add Admin User';
-  document.getElementById('adminUserBtn').textContent = 'Add';
-  document.getElementById('adminUserName').value = '';
-  document.getElementById('adminUserEmail').value = '';
-  document.getElementById('adminUserRole').value = 'Super Admin';
-  document.getElementById('adminUserModal').classList.remove('hidden');
-}
-
-function openEditAdminUserModal(id) {
-  const admin = dummyData.adminUsers.find(a => a.id === id);
-  if (admin) {
-    currentEditingAdminId = id;
-    document.getElementById('adminUserTitle').textContent = 'Edit Admin User';
-    document.getElementById('adminUserBtn').textContent = 'Update';
-    document.getElementById('adminUserName').value = admin.name;
-    document.getElementById('adminUserEmail').value = admin.email;
-    document.getElementById('adminUserRole').value = admin.role;
-    document.getElementById('adminUserModal').classList.remove('hidden');
-  }
-}
-
-function closeAdminUserModal() {
-  document.getElementById('adminUserModal').classList.add('hidden');
-  currentEditingAdminId = null;
-}
-
-function saveAdminUser() {
-  const name = document.getElementById('adminUserName').value;
-  const email = document.getElementById('adminUserEmail').value;
-  const role = document.getElementById('adminUserRole').value;
-  
-  if (!name || !email || !role) {
-    showToast('Please fill in all fields', 'error');
-    return;
-  }
-  
-  if (!email.includes('@')) {
-    showToast('Please enter a valid email', 'error');
-    return;
-  }
-  
-  if (currentEditingAdminId) {
-    // Edit existing admin
-    const admin = dummyData.adminUsers.find(a => a.id === currentEditingAdminId);
-    if (admin) {
-      admin.name = name;
-      admin.email = email;
-      admin.role = role;
-      showToast('Admin user updated successfully', 'success');
-    }
-  } else {
-    // Add new admin
-    const newId = 'AU' + (dummyData.adminUsers.length + 1).toString().padStart(3, '0');
-    dummyData.adminUsers.push({
-      id: newId,
-      name: name,
-      email: email,
-      role: role,
-      status: 'Active',
-      joinDate: new Date().toISOString().split('T')[0]
-    });
-    showToast('Admin user added successfully', 'success');
-  }
-  
-  closeAdminUserModal();
-  renderAdminUsers();
 }

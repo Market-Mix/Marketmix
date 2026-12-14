@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Accept Admin Invitation | MarketMix</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-slate-50 p-6 text-slate-800">
+  <main class="mx-auto mt-12 max-w-lg rounded-2xl border bg-white p-8 shadow-sm">
+    <h1 class="text-2xl font-semibold">Accept administrator invitation</h1>
+    <p id="inviteStatus" class="mt-3 text-sm text-slate-600" aria-live="polite">Verifying invitation…</p>
+    <div id="inviteDetails" class="mt-3 font-medium"></div>
+    <form id="acceptForm" class="mt-6 hidden space-y-4">
+      <label class="block text-sm font-medium">Password
+        <input id="password" type="password" minlength="8" required autocomplete="new-password" class="mt-1 w-full rounded-lg border px-3 py-2">
+      </label>
+      <label class="block text-sm font-medium">Confirm password
+        <input id="passwordConfirm" type="password" minlength="8" required autocomplete="new-password" class="mt-1 w-full rounded-lg border px-3 py-2">
+      </label>
+      <button id="acceptButton" type="submit" class="w-full rounded-lg bg-blue-600 px-4 py-2 font-semibold text-white">Create account</button>
+    </form>
+  </main>
+  <script>
+    (function () {
+      const token = new URLSearchParams(window.location.search).get('token');
+      const apiBase = window.ADMIN_API_BASE || (window.location.protocol === 'file:'
+        ? 'http://localhost:5000/api'
+        : 'https://marketmix-backend.onrender.com/api');
+      const status = document.getElementById('inviteStatus');
+      const details = document.getElementById('inviteDetails');
+      const form = document.getElementById('acceptForm');
+      const setStatus = (message, isError) => {
+        status.textContent = message;
+        status.className = `mt-3 text-sm ${isError ? 'text-red-600' : 'text-slate-600'}`;
+      };
+
+      async function verifyInvite() {
+        if (!token) {
+          setStatus('This invitation link is missing its token.', true);
+          return;
+        }
+        try {
+          const response = await fetch(`${apiBase}/admin/rbac/invitations/verify/${encodeURIComponent(token)}`);
+          const result = await response.json();
+          if (!response.ok || result.status !== 'success') {
+            setStatus(result.message || 'This invitation is invalid or expired.', true);
+            return;
+          }
+          const invite = result.data || {};
+          details.textContent = `Welcome ${invite.firstName || ''}${invite.role ? ` (${invite.role})` : ''}`;
+          form.classList.remove('hidden');
+          setStatus('Choose a password to activate your administrator account.', false);
+        } catch (error) {
+          setStatus(error.message || 'Unable to verify this invitation.', true);
+        }
+      }
+
+      form.addEventListener('submit', async event => {
+        event.preventDefault();
+        const password = document.getElementById('password').value;
+        if (password.length < 8) {
+          setStatus('Password must be at least 8 characters.', true);
+          return;
+        }
+        if (password !== document.getElementById('passwordConfirm').value) {
+          setStatus('Passwords do not match.', true);
+          return;
+        }
+        const button = document.getElementById('acceptButton');
+        button.disabled = true;
+        try {
+          const response = await fetch(`${apiBase}/admin/rbac/invitations/accept`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ token, password })
+          });
+          const result = await response.json();
+          if (!response.ok || result.status !== 'success') {
+            throw new Error(result.message || 'Unable to accept this invitation.');
+          }
+          setStatus(result.message || 'Account created. Redirecting to sign in…', false);
+          window.setTimeout(() => { window.location.href = 'admin-login.html'; }, 1000);
+        } catch (error) {
+          setStatus(error.message, true);
+          button.disabled = false;
+        }
+      });
+
+      verifyInvite();
+    })();
+  </script>
+</body>
+</html>

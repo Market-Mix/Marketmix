@@ -60,7 +60,7 @@ function formatStatusBadge(status) {
   };
 
   const classes = styles[normalized] || 'bg-slate-100 text-slate-700';
-  return `<span class="inline-flex rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] ${classes}">${status}</span>`;
+  return `<span class="inline-flex rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] ${classes}">${escapeHtml(status)}</span>`;
 }
 
 function getNextState(currentState) {
@@ -84,7 +84,7 @@ function getPermissionIcon(state) {
 
 function initializeRolePermissions(roleName = '') {
   const templateName = roleName || currentRole || '';
-  const templatePermissions = roleTemplatePermissions[templateName] || null;
+  const templatePermissions = rolesDataset.find(role => role.role === templateName)?.matrix || roleTemplatePermissions[templateName] || null;
 
   permissionMatrix = permissionModules.map((module) => {
     const permissions = {};
@@ -224,6 +224,52 @@ let currentRole = null;
 let currentRoleMode = 'create';
 let selectedAdmin = null;
 let baselineMatrix = [];
+const attachedMatrixBodies = new WeakSet();
+
+async function loadRbac() {
+  const [admins, roles, summary, history] = await Promise.all(
+    ['/rbac/admins', '/rbac/roles', '/rbac/summary', '/rbac/history'].map(path => adminApi(path))
+  );
+  adminAccounts.length = 0;
+  adminAccounts.push(...admins.admins.map(admin => ({
+    id: admin.id,
+    roleId: admin.roleId,
+    name: admin.name,
+    email: admin.email,
+    role: admin.role,
+    department: admin.department,
+    status: admin.status,
+    lastLogin: admin.lastLogin ? fmtDate(admin.lastLogin) : 'Never',
+    created: admin.createdAt ? new Date(admin.createdAt).toLocaleDateString() : '—'
+  })));
+  rolesDataset.length = 0;
+  rolesDataset.push(...roles.roles.map(role => ({
+    id: role.id,
+    role: role.name,
+    description: role.description,
+    admins: role.admins,
+    permissions: role.permissionCount,
+    created: role.createdAt ? new Date(role.createdAt).toLocaleDateString() : '—',
+    status: role.accessLevel,
+    roleState: role.status,
+    matrix: role.permissions,
+    isSuper: role.isSuper
+  })));
+  roleSummaries.length = 0;
+  roleSummaries.push(...rolesDataset.slice(0, 4).map(role => ({
+    name: role.role, admins: role.admins, permissions: role.permissions, access: role.status, status: role.roleState
+  })));
+  permissionHistory.length = 0;
+  permissionHistory.push(...history.history.map(item => ({
+    date: new Date(item.at).toLocaleDateString(),
+    administrator: item.target,
+    action: item.description,
+    changedBy: item.changedBy
+  })));
+  document.querySelectorAll('[data-sum]').forEach(element => {
+    element.textContent = summary[element.dataset.sum] ?? 0;
+  });
+}
 
 function renderAdministratorsTable() {
   const tbody = document.getElementById('rolesAdminsTableBody');
@@ -242,23 +288,23 @@ function renderAdministratorsTable() {
           <div class="flex items-center gap-3">
             <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-100 text-slate-700"><i class="fas fa-user"></i></div>
             <div>
-              <p class="font-semibold text-slate-900">${admin.name}</p>
-              <p class="text-xs text-slate-500">${admin.role}</p>
+              <p class="font-semibold text-slate-900">${escapeHtml(admin.name)}</p>
+              <p class="text-xs text-slate-500">${escapeHtml(admin.role)}</p>
             </div>
           </div>
         </td>
-        <td class="px-4 py-4 text-slate-600">${admin.email}</td>
-        <td class="px-4 py-4 text-slate-600">${admin.role}</td>
-        <td class="px-4 py-4 text-slate-600">${admin.department}</td>
+        <td class="px-4 py-4 text-slate-600">${escapeHtml(admin.email)}</td>
+        <td class="px-4 py-4 text-slate-600">${escapeHtml(admin.role)}</td>
+        <td class="px-4 py-4 text-slate-600">${escapeHtml(admin.department)}</td>
         <td class="px-4 py-4">${formatStatusBadge(admin.status)}</td>
-        <td class="px-4 py-4 text-slate-600">${admin.lastLogin}</td>
-        <td class="px-4 py-4 text-slate-600">${admin.created}</td>
+        <td class="px-4 py-4 text-slate-600">${escapeHtml(admin.lastLogin)}</td>
+        <td class="px-4 py-4 text-slate-600">${escapeHtml(admin.created)}</td>
         <td class="px-4 py-4 text-slate-600">
           <div class="flex flex-wrap gap-2">
-            <button onclick="openAdminModal('${admin.name}')" class="action-btn text-blue-600 hover:bg-blue-50">View</button>
-            <button onclick="openRoleModal('edit', '${admin.role}')" class="action-btn text-slate-700 hover:bg-slate-100">Edit</button>
-            <button onclick="handleAdminSuspendAccount('${admin.name}')" class="action-btn text-amber-600 hover:bg-amber-50">Suspend</button>
-            <button onclick="handleAdminDelete('${admin.name}')" class="action-btn text-red-600 hover:bg-red-50">Delete</button>
+            <button data-admin-action="view" data-id="${escapeHtml(admin.id)}" class="action-btn text-blue-600 hover:bg-blue-50">View</button>
+            <button data-admin-action="edit-role" data-id="${escapeHtml(admin.id)}" class="action-btn text-slate-700 hover:bg-slate-100">Edit</button>
+            <button data-admin-action="suspend" data-id="${escapeHtml(admin.id)}" class="action-btn text-amber-600 hover:bg-amber-50">Suspend</button>
+            <button data-admin-action="delete" data-id="${escapeHtml(admin.id)}" class="action-btn text-red-600 hover:bg-red-50">Delete</button>
           </div>
         </td>
       </tr>
@@ -278,16 +324,16 @@ function renderRolesTable() {
 
   tbody.innerHTML = rolesDataset.map((role) => `
       <tr class="hover:bg-slate-50 transition">
-        <td class="px-4 py-4 font-semibold text-slate-900">${role.role}</td>
-        <td class="px-4 py-4 text-slate-600">${role.description}</td>
-        <td class="px-4 py-4 text-slate-600">${role.admins}</td>
-        <td class="px-4 py-4 text-slate-600">${role.permissions}</td>
-        <td class="px-4 py-4 text-slate-600">${role.created}</td>
+        <td class="px-4 py-4 font-semibold text-slate-900">${escapeHtml(role.role)}</td>
+        <td class="px-4 py-4 text-slate-600">${escapeHtml(role.description)}</td>
+        <td class="px-4 py-4 text-slate-600">${role.admins ?? 0}</td>
+        <td class="px-4 py-4 text-slate-600">${role.permissions ?? 0}</td>
+        <td class="px-4 py-4 text-slate-600">${escapeHtml(role.created)}</td>
         <td class="px-4 py-4">${formatStatusBadge(role.status)}</td>
         <td class="px-4 py-4">
           <div class="flex flex-wrap gap-2">
-            <button onclick="openRoleModal('view', '${role.role}')" class="action-btn text-blue-600 hover:bg-blue-50">View</button>
-            <button onclick="openRoleModal('edit', '${role.role}')" class="action-btn text-slate-700 hover:bg-slate-100">Edit</button>
+            <button data-role-action="view" data-name="${escapeHtml(role.role)}" class="action-btn text-blue-600 hover:bg-blue-50">View</button>
+            <button data-role-action="edit" data-name="${escapeHtml(role.role)}" class="action-btn text-slate-700 hover:bg-slate-100">Edit</button>
           </div>
         </td>
       </tr>
@@ -302,15 +348,15 @@ function renderRoleSummaryCards() {
       <div class="rounded-3xl border border-slate-200 bg-slate-50 p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
         <div class="flex items-center justify-between gap-3">
           <div>
-            <p class="text-sm font-semibold uppercase tracking-[0.18em] text-slate-500">${item.name}</p>
+            <p class="text-sm font-semibold uppercase tracking-[0.18em] text-slate-500">${escapeHtml(item.name)}</p>
             <h3 class="mt-3 text-2xl font-semibold text-slate-900">${item.admins} Admins</h3>
           </div>
-          <span class="rounded-full bg-slate-900 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-white">${item.access}</span>
+          <span class="rounded-full bg-slate-900 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-white">${escapeHtml(item.access)}</span>
         </div>
         <div class="mt-4 space-y-2 text-sm text-slate-600">
           <div class="flex items-center justify-between gap-2"><span>Permissions</span><span class="font-semibold text-slate-900">${item.permissions}</span></div>
-          <div class="flex items-center justify-between gap-2"><span>Status</span><span class="font-semibold text-slate-900">${item.status}</span></div>
-          <button onclick="openRoleModal('view', '${item.name}')" class="mt-4 w-full rounded-2xl bg-white px-4 py-2 text-sm font-semibold text-slate-900 shadow-sm hover:bg-slate-100 transition">View Permissions</button>
+          <div class="flex items-center justify-between gap-2"><span>Status</span><span class="font-semibold text-slate-900">${escapeHtml(item.status)}</span></div>
+          <button data-role-action="view" data-name="${escapeHtml(item.name)}" class="role-summary-view mt-4 w-full rounded-2xl bg-white px-4 py-2 text-sm font-semibold text-slate-900 shadow-sm hover:bg-slate-100 transition">View Permissions</button>
         </div>
       </div>
     `).join('');
@@ -329,10 +375,10 @@ function renderPermissionHistoryList() {
       <div class="rounded-3xl border border-slate-200 bg-slate-50 p-4">
         <div class="flex items-start justify-between gap-4">
           <div>
-            <p class="text-sm font-semibold text-slate-900">${item.action}</p>
-            <p class="mt-1 text-sm text-slate-500">${item.administrator} • Changed by ${item.changedBy}</p>
+            <p class="text-sm font-semibold text-slate-900">${escapeHtml(item.action)}</p>
+            <p class="mt-1 text-sm text-slate-500">${escapeHtml(item.administrator)} • Changed by ${escapeHtml(item.changedBy)}</p>
           </div>
-          <span class="rounded-2xl bg-slate-100 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-slate-700">${item.date}</span>
+          <span class="rounded-2xl bg-slate-100 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-slate-700">${escapeHtml(item.date)}</span>
         </div>
       </div>
     `).join('');
@@ -347,7 +393,7 @@ function populateFilterOptions() {
     moduleSelect.innerHTML = `<option value="">All modules</option>${permissionModules.map((module) => `<option value="${module}">${module}</option>`).join('')}`;
   }
   if (roleSelect) {
-    roleSelect.innerHTML = `<option value="">All roles</option>${Object.keys(roleTemplatePermissions).map((role) => `<option value="${role}">${role}</option>`).join('')}`;
+    roleSelect.innerHTML = `<option value="">All roles</option>${rolesDataset.map((role) => `<option value="${escapeHtml(role.role)}">${escapeHtml(role.role)}</option>`).join('')}`;
   }
   if (typeSelect) {
     typeSelect.innerHTML = `<option value="">All types</option>${permissionTypes.map((type) => `<option value="${type}">${type}</option>`).join('')}`;
@@ -476,6 +522,8 @@ function showDangerWarning() {
 function openRoleModal(mode, roleName = '') {
   currentRoleMode = mode;
   currentRole = roleName || null;
+  window.editingAdminId = null;
+  const role = rolesDataset.find(item => item.role === roleName);
 
   const modal = document.getElementById('roleModal');
   const modalModeText = document.getElementById('roleModalMode');
@@ -488,17 +536,15 @@ function openRoleModal(mode, roleName = '') {
   if (modalModeText) modalModeText.textContent = mode === 'edit' ? 'Edit Role' : 'Create Role';
   if (modalTitle) modalTitle.textContent = mode === 'edit' ? `Edit ${roleName}` : 'New role details';
   if (roleNameField) roleNameField.value = roleName || '';
-  if (roleDescriptionField) roleDescriptionField.value = rolesDataset.find((r) => r.role === roleName)?.description || '';
-  if (roleStatusField) roleStatusField.value = rolesDataset.find((r) => r.role === roleName)?.status || 'Active';
-  if (roleAccessField) roleAccessField.value = rolesDataset.find((r) => r.role === roleName)?.status || 'Moderate Access';
+  if (roleDescriptionField) roleDescriptionField.value = role?.description || '';
+  if (roleStatusField) roleStatusField.value = role?.roleState || 'Active';
+  if (roleAccessField) roleAccessField.value = role?.status || 'Moderate Access';
 
   initializeRolePermissions(roleName);
   renderPermissionMatrix();
   updatePermissionSummary();
   updateChangePreview();
   showDangerWarning();
-  attachMatrixEvents();
-
   if (modal) modal.classList.remove('hidden');
 }
 
@@ -506,27 +552,30 @@ function closeRoleModal() {
   document.getElementById('roleModal')?.classList.add('hidden');
 }
 
-function openAdminModal(adminName) {
-  selectedAdmin = adminName;
-  const profile = adminProfiles[adminName];
-  if (!profile) return;
-
-  document.getElementById('adminNameField').textContent = profile.name;
-  document.getElementById('adminEmailField').textContent = profile.email;
-  document.getElementById('adminRoleField').textContent = profile.role;
-  document.getElementById('adminDepartmentField').textContent = profile.department;
-  document.getElementById('adminStatusField').textContent = profile.status;
-  document.getElementById('adminLastLoginField').textContent = profile.lastLogin;
-  document.getElementById('adminAssignedPermissions').textContent = profile.assigned;
-  document.getElementById('adminInheritedPermissions').textContent = profile.inherited;
-  document.getElementById('adminSecurityLevel').textContent = profile.security;
-
-  const customPermissions = document.getElementById('adminCustomPermissions');
-  if (customPermissions) {
-    customPermissions.innerHTML = profile.custom.map((perm) => `<span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-slate-700">${perm}</span>`).join('');
+async function openAdminModal(adminName) {
+  const account = adminAccounts.find(item => item.name === adminName || String(item.id) === String(adminName));
+  if (!account) return showToast('Administrator not found.', 'error');
+  selectedAdmin = account.name;
+  window.selId = account.id;
+  try {
+    const { admin } = await adminApi('/rbac/admins/' + encodeURIComponent(account.id));
+    $('adminNameField').textContent = admin.name;
+    $('adminEmailField').textContent = admin.email;
+    $('adminRoleField').textContent = admin.role;
+    $('adminDepartmentField').textContent = admin.department;
+    $('adminStatusField').textContent = admin.status;
+    $('adminLastLoginField').textContent = admin.lastLogin ? fmtDate(admin.lastLogin) : 'Never';
+    $('adminAssignedPermissions').textContent = admin.assigned;
+    $('adminInheritedPermissions').textContent = admin.inherited;
+    $('adminSecurityLevel').textContent = admin.security;
+    $('adminCustomPermissions').innerHTML = (admin.custom || []).map(permission =>
+      `<span class="rounded-full bg-slate-100 px-3 py-1 text-xs">${escapeHtml(permission)}</span>`
+    ).join('');
+    window.selEffective = admin.effective || {};
+    $('adminModal').classList.remove('hidden');
+  } catch (error) {
+    showToast(error.message, 'error');
   }
-
-  document.getElementById('adminModal')?.classList.remove('hidden');
 }
 
 function closeAdminModal() {
@@ -534,26 +583,40 @@ function closeAdminModal() {
 }
 
 function handleAdminChangeRole() {
-  if (!selectedAdmin) return;
-  openRoleModal('edit', adminProfiles[selectedAdmin].role);
+  const roleName = prompt(`Role name:\n${rolesDataset.map(role => role.role).join('\n')}`);
+  const role = rolesDataset.find(item => item.role === roleName);
+  if (role) rb(`/admins/${encodeURIComponent(window.selId)}/role`, 'PUT', { roleId: role.id });
 }
 
 function handleAdminEditPermissions() {
-  if (!selectedAdmin) return;
-  openRoleModal('edit', adminProfiles[selectedAdmin].role);
+  currentRole = null;
+  window.editingAdminId = window.selId;
+  closeAdminModal();
+  permissionMatrix = permissionModules.map(module => ({
+    module,
+    permissions: Object.fromEntries(permissionTypes.map(type => [type, window.selEffective?.[module]?.[type] || 'none']))
+  }));
+  baselineMatrix = permissionMatrix.map(row => ({ module: row.module, permissions: { ...row.permissions } }));
+  renderPermissionMatrix();
+  updatePermissionSummary();
+  document.getElementById('roleModal')?.classList.remove('hidden');
 }
 
-function handleAdminSuspendAccount(adminName) {
-  alert(`Suspend account action is not connected yet for ${adminName || 'this administrator'}.`);
+function handleAdminSuspendAccount(adminIdentity) {
+  const identity = adminIdentity || window.selId;
+  const account = adminAccounts.find(item => String(item.id) === String(identity) || item.name === identity);
+  if (!account) return;
+  const action = String(account.status || '').toLowerCase() === 'suspended' ? 'activate' : 'suspend';
+  rb(`/admins/${encodeURIComponent(account.id)}/${action}`);
 }
 
 function handleAdminResetPermissions() {
-  if (!selectedAdmin) return;
-  alert(`Reset permissions action is not connected yet for ${selectedAdmin}.`);
+  rb(`/admins/${encodeURIComponent(window.selId)}/reset-permissions`);
 }
 
-function handleAdminDelete(adminName) {
-  alert(`Delete administrator action is not connected yet for ${adminName}.`);
+function handleAdminDelete(adminIdentity) {
+  const account = adminAccounts.find(item => String(item.id) === String(adminIdentity) || item.name === adminIdentity);
+  if (account && confirm('Remove this administrator?')) rb('/admins/' + encodeURIComponent(account.id), 'DELETE');
 }
 
 function openPermissionsConfirmModal() {
@@ -568,24 +631,55 @@ function closePermissionsConfirmModal() {
   document.getElementById('permissionsConfirmModal')?.classList.add('hidden');
 }
 
-function confirmPermissionChanges() {
-  closePermissionsConfirmModal();
-  showToast('Permission changes previewed successfully (UI-only).', 'success');
-}
-
-function saveRoleDraft() {
-  showToast('Role draft saved (UI-only).', 'success');
+async function confirmPermissionChanges() {
+  const matrix = Object.fromEntries(permissionMatrix.map(row => [row.module, row.permissions]));
+  try {
+    if (window.editingAdminId) {
+      await adminApi(`/rbac/admins/${encodeURIComponent(window.editingAdminId)}/permissions`, {
+        method: 'PUT',
+        body: { permissions: matrix }
+      });
+    } else {
+      const role = rolesDataset.find(item => item.role === currentRole);
+      const edit = currentRoleMode === 'edit' && role;
+      await adminApi(edit ? '/rbac/roles/' + encodeURIComponent(role.id) : '/rbac/roles', {
+        method: edit ? 'PUT' : 'POST',
+        body: {
+          name: $('roleNameField').value,
+          description: $('roleDescriptionField').value,
+          accessLevel: $('roleAccessField').value,
+          status: $('roleStatusField').value,
+          permissions: matrix
+        }
+      });
+    }
+    window.editingAdminId = null;
+    closePermissionsConfirmModal();
+    closeRoleModal();
+    await loadRbac();
+    await initializeRolesPermissionsPage(true);
+    showToast('Saved');
+  } catch (error) {
+    showToast(error.message, 'error');
+  }
 }
 
 function saveRole() {
   openPermissionsConfirmModal();
 }
 
+const rb = (path, method = 'POST', body) => adminApi('/rbac' + path, { method, body })
+  .then(async () => {
+    showToast('Done');
+    await loadRbac();
+    await initializeRolesPermissionsPage(true);
+  })
+  .catch(error => showToast(error.message, 'error'));
+
 function attachInlineActions() {
   const refreshButton = document.getElementById('refreshRolesBtn');
   const createRoleBtn = document.getElementById('createRoleBtn');
   const inviteAdminBtn = document.getElementById('inviteAdminBtn');
-  const saveRoleDraftBtn = document.getElementById('saveRoleDraftBtn');
   const saveRoleBtn = document.getElementById('saveRoleBtn');
   const searchInput = document.getElementById('permissionSearch');
   const moduleFilter = document.getElementById('permissionModuleFilter');
@@ -593,22 +687,34 @@ function attachInlineActions() {
   const roleFilter = document.getElementById('permissionRoleFilter');
   const statusFilter = document.getElementById('permissionStatusFilter');
 
-  if (refreshButton) refreshButton.addEventListener('click', () => window.location.reload());
-  if (createRoleBtn) createRoleBtn.addEventListener('click', () => openRoleModal('create'));
-  if (inviteAdminBtn) inviteAdminBtn.addEventListener('click', () => alert('Invite Administrator is not connected yet.'));
-  if (saveRoleDraftBtn) saveRoleDraftBtn.addEventListener('click', saveRoleDraft);
-  if (saveRoleBtn) saveRoleBtn.addEventListener('click', saveRole);
-  if (searchInput) searchInput.addEventListener('input', () => {
+  if (refreshButton) refreshButton.onclick = async () => {
+    try { await loadRbac(); await initializeRolesPermissionsPage(true); }
+    catch (error) { showToast(error.message, 'error'); }
+  };
+  if (createRoleBtn) createRoleBtn.onclick = () => openRoleModal('create');
+  if (inviteAdminBtn) inviteAdminBtn.onclick = () => {
+    const email = prompt('Email:');
+    if (!email) return;
+    const firstName = prompt('First name:');
+    if (!firstName) return;
+    const roleName = prompt(`Role:\n${rolesDataset.map(role => role.role).join('\n')}`);
+    const role = rolesDataset.find(item => item.role === roleName);
+    if (!role) return;
+    const department = prompt('Department:') || 'General';
+    rb('/invitations', 'POST', { email, firstName, roleId: role.id, department });
+  };
+  if (saveRoleBtn) saveRoleBtn.onclick = saveRole;
+  if (searchInput) searchInput.oninput = () => {
     renderPermissionMatrix();
     updateChangePreview();
-  });
-  if (moduleFilter) moduleFilter.addEventListener('change', () => { renderPermissionMatrix(); updateChangePreview(); });
-  if (typeFilter) typeFilter.addEventListener('change', () => { renderPermissionMatrix(); updateChangePreview(); });
-  if (roleFilter) roleFilter.addEventListener('change', (event) => { currentRole = event.target.value || null; renderPermissionMatrix(); updateChangePreview(); });
-  if (statusFilter) statusFilter.addEventListener('change', () => { renderPermissionMatrix(); updateChangePreview(); });
+  };
+  if (moduleFilter) moduleFilter.onchange = () => { renderPermissionMatrix(); updateChangePreview(); };
+  if (typeFilter) typeFilter.onchange = () => { renderPermissionMatrix(); updateChangePreview(); };
+  if (roleFilter) roleFilter.onchange = event => { currentRole = event.target.value || null; renderPermissionMatrix(); updateChangePreview(); };
+  if (statusFilter) statusFilter.onchange = () => { renderPermissionMatrix(); updateChangePreview(); };
 
   document.querySelectorAll('.role-template-btn').forEach((button) => {
-    button.addEventListener('click', () => {
+    button.onclick = () => {
       const templateName = button.dataset.template;
       if (!templateName) return;
       currentRole = templateName;
@@ -617,14 +723,36 @@ function attachInlineActions() {
       updatePermissionSummary();
       updateChangePreview();
       showDangerWarning();
-      showToast(`${templateName} template loaded (UI-only).`, 'success');
-    });
+      showToast(`${templateName} template loaded.`);
+    };
+  });
+
+  const adminsBody = document.getElementById('rolesAdminsTableBody');
+  if (adminsBody) adminsBody.onclick = event => {
+    const button = event.target.closest('[data-admin-action]');
+    if (!button) return;
+    const admin = adminAccounts.find(item => String(item.id) === button.dataset.id);
+    if (!admin) return;
+    if (button.dataset.adminAction === 'view') openAdminModal(admin.id);
+    if (button.dataset.adminAction === 'edit-role') openRoleModal('edit', admin.role);
+    if (button.dataset.adminAction === 'suspend') handleAdminSuspendAccount(admin.id);
+    if (button.dataset.adminAction === 'delete') handleAdminDelete(admin.id);
+  };
+  const rolesBody = document.getElementById('rolesTableBody');
+  const summaries = document.getElementById('roleSummaryCards');
+  [rolesBody, summaries].forEach(container => {
+    if (!container) return;
+    container.onclick = event => {
+      const button = event.target.closest('[data-role-action]');
+      if (button) openRoleModal(button.dataset.roleAction, button.dataset.name);
+    };
   });
 }
 
 function attachMatrixEvents() {
   const tbody = document.getElementById('permissionsMatrixBody');
-  if (!tbody) return;
+  if (!tbody || attachedMatrixBodies.has(tbody)) return;
+  attachedMatrixBodies.add(tbody);
 
   tbody.addEventListener('click', (event) => {
     const button = event.target.closest('.permission-toggle');
@@ -646,7 +774,15 @@ function attachMatrixEvents() {
   });
 }
 
-function initializeRolesPermissionsPage() {
+async function initializeRolesPermissionsPage(skipLoad) {
+  if (!skipLoad) {
+    try {
+      await loadRbac();
+    } catch (error) {
+      showToast(error.message, 'error');
+      return;
+    }
+  }
   renderAdministratorsTable();
   renderRolesTable();
   renderRoleSummaryCards();

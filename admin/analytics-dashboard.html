@@ -32,11 +32,10 @@
           <div class="mb-5 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div>
               <h2 class="text-lg font-semibold text-slate-900">Marketplace Revenue</h2>
-              <p class="text-sm text-slate-500">Revenue performance for the last 12 months.</p>
+              <p class="text-sm text-slate-500">Revenue performance for the selected range.</p>
             </div>
             <div class="flex gap-2 text-sm text-slate-500">
-              <span class="rounded-full bg-slate-100 px-3 py-1">Monthly</span>
-              <span class="rounded-full bg-slate-100 px-3 py-1">12 Months</span>
+              <span class="rounded-full bg-slate-100 px-3 py-1">Selected range</span>
             </div>
           </div>
           <div class="h-[380px] rounded-3xl border border-slate-200 bg-slate-50 p-4">
@@ -49,7 +48,7 @@
             <div class="mb-5 flex items-center justify-between">
               <div>
                 <h3 class="text-lg font-semibold text-slate-900">Daily Orders</h3>
-                <p class="text-sm text-slate-500">Last 30 days of order volume.</p>
+                <p class="text-sm text-slate-500">Order volume for the selected range.</p>
               </div>
               <span class="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-emerald-600">Live</span>
             </div>
@@ -130,19 +129,19 @@
             <div class="mt-5 grid gap-4 sm:grid-cols-2">
               <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                 <p class="text-sm text-slate-500">New Buyers / Month</p>
-                <p class="mt-2 text-2xl font-semibold text-slate-900">4,190</p>
+                <p id="analyticsNewBuyers" class="mt-2 text-2xl font-semibold text-slate-900">—</p>
               </div>
               <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                 <p class="text-sm text-slate-500">Returning Buyers</p>
-                <p class="mt-2 text-2xl font-semibold text-slate-900">11,045</p>
+                <p id="analyticsReturningBuyers" class="mt-2 text-2xl font-semibold text-slate-900">—</p>
               </div>
               <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                 <p class="text-sm text-slate-500">Retention Rate</p>
-                <p class="mt-2 text-2xl font-semibold text-slate-900">63%</p>
+                <p id="analyticsRetentionRate" class="mt-2 text-2xl font-semibold text-slate-900">—</p>
               </div>
               <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                 <p class="text-sm text-slate-500">CLV</p>
-                <p class="mt-2 text-2xl font-semibold text-slate-900">$1,280</p>
+                <p id="analyticsCustomerLifetimeValue" class="mt-2 text-2xl font-semibold text-slate-900">—</p>
               </div>
             </div>
             <div class="mt-5 h-60 rounded-3xl border border-slate-200 bg-slate-50 p-4">
@@ -156,19 +155,19 @@
             <div class="mt-5 grid gap-4">
               <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                 <p class="text-sm text-slate-500">New Sellers</p>
-                <p class="mt-2 text-2xl font-semibold text-slate-900">325</p>
+                <p id="analyticsNewSellers" class="mt-2 text-2xl font-semibold text-slate-900">—</p>
               </div>
               <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                 <p class="text-sm text-slate-500">Active Sellers</p>
-                <p class="mt-2 text-2xl font-semibold text-slate-900">4,628</p>
+                <p id="analyticsActiveSellers" class="mt-2 text-2xl font-semibold text-slate-900">—</p>
               </div>
               <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                 <p class="text-sm text-slate-500">KYC Approval Rate</p>
-                <p class="mt-2 text-2xl font-semibold text-slate-900">92%</p>
+                <p id="analyticsKycApprovalRate" class="mt-2 text-2xl font-semibold text-slate-900">—</p>
               </div>
               <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                 <p class="text-sm text-slate-500">Performance Score</p>
-                <p class="mt-2 text-2xl font-semibold text-slate-900">8.7/10</p>
+                <p id="analyticsSellerPerformance" class="mt-2 text-2xl font-semibold text-slate-900">—</p>
               </div>
             </div>
             <div class="mt-5 h-60 rounded-3xl border border-slate-200 bg-slate-50 p-4">
@@ -184,19 +183,19 @@
             <div class="mt-5 grid gap-4 sm:grid-cols-2">
               <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                 <p class="text-sm text-slate-500">Total Products</p>
-                <p class="mt-2 text-2xl font-semibold text-slate-900">18,340</p>
+                <p id="analyticsTotalProducts" class="mt-2 text-2xl font-semibold text-slate-900">—</p>
               </div>
               <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                 <p class="text-sm text-slate-500">Out of Stock</p>
-                <p class="mt-2 text-2xl font-semibold text-slate-900">490</p>
+                <p id="analyticsOutOfStock" class="mt-2 text-2xl font-semibold text-slate-900">—</p>
               </div>
               <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                 <p class="text-sm text-slate-500">Low Stock</p>
-                <p class="mt-2 text-2xl font-semibold text-slate-900">1,120</p>
+                <p id="analyticsLowStock" class="mt-2 text-2xl font-semibold text-slate-900">—</p>
               </div>
               <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                 <p class="text-sm text-slate-500">Pending Approvals</p>
-                <p class="mt-2 text-2xl font-semibold text-slate-900">72</p>
+                <p id="analyticsPendingApprovals" class="mt-2 text-2xl font-semibold text-slate-900">—</p>
               </div>
             </div>
           </div>
@@ -206,25 +205,18 @@
             <div class="mt-5 grid gap-4">
               <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                 <p class="text-sm text-slate-500">Active Visitors</p>
-                <p class="mt-2 text-2xl font-semibold text-slate-900">12,840</p>
+                <p id="analyticsActiveVisitors" class="mt-2 text-2xl font-semibold text-slate-900">—</p>
               </div>
               <div class="grid gap-4 sm:grid-cols-2">
                 <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                   <p class="text-sm text-slate-500">Traffic Sources</p>
-                  <p class="mt-2 text-2xl font-semibold text-slate-900">58% Organic</p>
-                </div>
-                <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                  <p class="text-sm text-slate-500">Browser Usage</p>
-                  <p class="mt-2 text-2xl font-semibold text-slate-900">Chrome 45%</p>
+                  <p id="analyticsTrafficSources" class="mt-2 text-2xl font-semibold text-slate-900">—</p>
                 </div>
               </div>
             </div>
-            <div class="mt-5 grid gap-4 sm:grid-cols-2">
+            <div class="mt-5 grid gap-4">
               <div class="h-44 rounded-3xl border border-slate-200 bg-slate-50 p-4">
                 <canvas id="trafficSourcesChart" class="h-full w-full"></canvas>
-              </div>
-              <div class="h-44 rounded-3xl border border-slate-200 bg-slate-50 p-4">
-                <canvas id="deviceTypesChart" class="h-full w-full"></canvas>
               </div>
             </div>
           </div>
@@ -235,24 +227,24 @@
             <h3 class="text-lg font-semibold text-slate-900">Financial Analytics</h3>
             <p class="mt-2 text-sm text-slate-500">Gross, net, commissions and tax metrics.</p>
             <div class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <div class="analytics-kpi-card"><div class="analytics-kpi-card-inner"><p class="text-sm text-slate-500">Gross Revenue</p><div class="text-3xl font-semibold text-slate-900">$5.1M</div></div></div>
-              <div class="analytics-kpi-card"><div class="analytics-kpi-card-inner"><p class="text-sm text-slate-500">Net Revenue</p><div class="text-3xl font-semibold text-slate-900">$4.3M</div></div></div>
-              <div class="analytics-kpi-card"><div class="analytics-kpi-card-inner"><p class="text-sm text-slate-500">Platform Commission</p><div class="text-3xl font-semibold text-slate-900">$435K</div></div></div>
-              <div class="analytics-kpi-card"><div class="analytics-kpi-card-inner"><p class="text-sm text-slate-500">Refund Amount</p><div class="text-3xl font-semibold text-slate-900">$76K</div></div></div>
-              <div class="analytics-kpi-card"><div class="analytics-kpi-card-inner"><p class="text-sm text-slate-500">Withdrawal Amount</p><div class="text-3xl font-semibold text-slate-900">$1.93M</div></div></div>
-              <div class="analytics-kpi-card"><div class="analytics-kpi-card-inner"><p class="text-sm text-slate-500">Taxes Collected</p><div class="text-3xl font-semibold text-slate-900">$182K</div></div></div>
+              <div class="analytics-kpi-card"><div class="analytics-kpi-card-inner"><p class="text-sm text-slate-500">Gross Revenue</p><div id="analyticsGrossRevenue" class="text-3xl font-semibold text-slate-900">—</div></div></div>
+              <div class="analytics-kpi-card"><div class="analytics-kpi-card-inner"><p class="text-sm text-slate-500">Net Revenue</p><div id="analyticsNetRevenue" class="text-3xl font-semibold text-slate-900">—</div></div></div>
+              <div class="analytics-kpi-card"><div class="analytics-kpi-card-inner"><p class="text-sm text-slate-500">Platform Commission</p><div id="analyticsPlatformCommission" class="text-3xl font-semibold text-slate-900">—</div></div></div>
+              <div class="analytics-kpi-card"><div class="analytics-kpi-card-inner"><p class="text-sm text-slate-500">Refund Amount</p><div id="analyticsRefundAmount" class="text-3xl font-semibold text-slate-900">—</div></div></div>
+              <div class="analytics-kpi-card"><div class="analytics-kpi-card-inner"><p class="text-sm text-slate-500">Withdrawal Amount</p><div id="analyticsWithdrawalAmount" class="text-3xl font-semibold text-slate-900">—</div></div></div>
+              <div class="analytics-kpi-card"><div class="analytics-kpi-card-inner"><p class="text-sm text-slate-500">Taxes Collected</p><div id="analyticsTaxesCollected" class="text-3xl font-semibold text-slate-900">—</div></div></div>
             </div>
           </div>
           <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <h3 class="text-lg font-semibold text-slate-900">Operational Analytics</h3>
             <p class="mt-2 text-sm text-slate-500">Delivery, refund and success metrics.</p>
             <div class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <div class="analytics-kpi-card"><div class="analytics-kpi-card-inner"><p class="text-sm text-slate-500">Avg Delivery Time</p><div class="text-2xl font-semibold text-slate-900">1.2d</div></div></div>
-              <div class="analytics-kpi-card"><div class="analytics-kpi-card-inner"><p class="text-sm text-slate-500">Avg Refund Time</p><div class="text-2xl font-semibold text-slate-900">2.8d</div></div></div>
-              <div class="analytics-kpi-card"><div class="analytics-kpi-card-inner"><p class="text-sm text-slate-500">Avg Support Response</p><div class="text-2xl font-semibold text-slate-900">18m</div></div></div>
-              <div class="analytics-kpi-card"><div class="analytics-kpi-card-inner"><p class="text-sm text-slate-500">Order Success</p><div class="text-2xl font-semibold text-slate-900">98.6%</div></div></div>
-              <div class="analytics-kpi-card"><div class="analytics-kpi-card-inner"><p class="text-sm text-slate-500">Payment Success</p><div class="text-2xl font-semibold text-slate-900">99.1%</div></div></div>
-              <div class="analytics-kpi-card"><div class="analytics-kpi-card-inner"><p class="text-sm text-slate-500">Failed Txns</p><div class="text-2xl font-semibold text-slate-900">1.4%</div></div></div>
+              <div class="analytics-kpi-card"><div class="analytics-kpi-card-inner"><p class="text-sm text-slate-500">Avg Delivery Time</p><div id="analyticsAvgDeliveryTime" class="text-2xl font-semibold text-slate-900">—</div></div></div>
+              <div class="analytics-kpi-card"><div class="analytics-kpi-card-inner"><p class="text-sm text-slate-500">Avg Refund Time</p><div id="analyticsAvgRefundTime" class="text-2xl font-semibold text-slate-900">—</div></div></div>
+              <div class="analytics-kpi-card"><div class="analytics-kpi-card-inner"><p class="text-sm text-slate-500">Avg Support Response</p><div id="analyticsAvgSupportResponse" class="text-2xl font-semibold text-slate-900">—</div></div></div>
+              <div class="analytics-kpi-card"><div class="analytics-kpi-card-inner"><p class="text-sm text-slate-500">Order Success</p><div id="analyticsOrderSuccess" class="text-2xl font-semibold text-slate-900">—</div></div></div>
+              <div class="analytics-kpi-card"><div class="analytics-kpi-card-inner"><p class="text-sm text-slate-500">Payment Success</p><div id="analyticsPaymentSuccess" class="text-2xl font-semibold text-slate-900">—</div></div></div>
+              <div class="analytics-kpi-card"><div class="analytics-kpi-card-inner"><p class="text-sm text-slate-500">Failed Txns</p><div id="analyticsFailedTransactions" class="text-2xl font-semibold text-slate-900">—</div></div></div>
             </div>
           </div>
         </div>
@@ -280,6 +272,5 @@
   </main>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="js/analytics-dashboard.js"></script>
-  <script>window.initializeAnalyticsDashboardPage();</script>
 </body>
 </html>

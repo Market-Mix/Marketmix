@@ -919,14 +919,14 @@ function renderDashboard() {
                 <p class="font-semibold text-gray-900 dark:text-white text-sm">Refund Cases</p>
                 <p class="text-xs text-gray-600 dark:text-gray-300"><span id="refundCasesCount">0</span> refund cases requiring attention</p>
               </div>
-              <button onclick="loadPage('refunds')" class="px-3 py-1 text-xs font-semibold bg-red-600 text-white rounded hover:bg-red-700">Review</button>
+              <button onclick="loadPage('returns')" class="px-3 py-1 text-xs font-semibold bg-red-600 text-white rounded hover:bg-red-700">Review</button>
             </div>
             <div class="flex items-center justify-between p-3 bg-purple-50 dark:bg-purple-900/30 rounded border border-purple-200 dark:border-purple-800">
               <div>
                 <p class="font-semibold text-gray-900 dark:text-white text-sm">Escalated Cases</p>
                 <p class="text-xs text-gray-600 dark:text-gray-300"><span id="escalatedCasesCount">0</span> escalated disputes</p>
               </div>
-              <button onclick="loadPage('support-center'); return false;" class="px-3 py-1 text-xs font-semibold bg-purple-600 text-white rounded hover:bg-purple-700">Review</button>
+              <button onclick="loadPage('returns'); return false;" class="px-3 py-1 text-xs font-semibold bg-purple-600 text-white rounded hover:bg-purple-700">Review</button>
             </div>
           </div>
         </div>
@@ -1134,71 +1134,48 @@ function renderDashboard() {
 }
 
 // Buyers Management
-function renderBuyers() {
-  const html = `
-    <div>
-      <h1 class="text-3xl font-bold text-gray-900 dark:text-white mb-6">Buyers Management</h1>
-      
-      <div class="mb-6 flex gap-4">
-        <input type="text" id="buyerSearch" placeholder="Search buyers..." class="flex-1 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-800 dark:text-white">
-        <button class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">Export</button>
-      </div>
-
-      ${renderTable(['ID', 'Name', 'Email', 'Phone', 'Status', 'Join Date'], dummyData.buyers, [
-        { label: 'View', callback: 'viewBuyer' }
-      ])}
-    </div>
-  `;
-  document.getElementById('content').innerHTML = html;
-  
-  document.getElementById('buyerSearch').addEventListener('input', (e) => {
-    const query = e.target.value.toLowerCase();
-    const filtered = dummyData.buyers.filter(b => 
-      b.name.toLowerCase().includes(query) || b.email.toLowerCase().includes(query)
-    );
-    const tableHtml = renderTable(['ID', 'Name', 'Email', 'Phone', 'Status', 'Join Date'], filtered, [
-      { label: 'View', callback: 'viewBuyer' }
-    ]);
-    document.querySelector('.overflow-x-auto').outerHTML = tableHtml;
-  });
+async function renderBuyers() {
+  $('content').innerHTML = `<h1 class="text-3xl font-bold mb-6">Buyers</h1>
+  <div class="mb-4 flex gap-3"><input id="bSearch" placeholder="Search..." class="flex-1 px-4 py-2 border rounded-lg dark:bg-gray-800 dark:text-white">
+  <select id="bStatus" class="px-4 py-2 border rounded-lg"><option value="all">All</option><option value="active">Active</option><option value="suspended">Suspended</option></select></div><div id="bTable"></div>`;
+  const load = async () => {
+    try {
+      const d = await adminApi(`/buyers?limit=50&status=${$('bStatus').value}&search=${encodeURIComponent($('bSearch').value.trim())}`);
+      $('bTable').innerHTML = d.buyers.length ? renderTable(['ID', 'Name', 'Email', 'Phone', 'Status', 'Orders', 'Join Date'],
+        d.buyers.map(b => ({ ...b, joinDate: new Date(b.joinDate).toLocaleDateString() })), [{ label: 'View', callback: 'viewBuyer' }]) : '<p class="p-6">No buyers.</p>';
+    } catch (e) { $('bTable').innerHTML = `<p class="text-red-600">${escapeHtml(e.message)}</p>`; }
+  };
+  let t;
+  $('bSearch').oninput = () => { clearTimeout(t); t = setTimeout(load, 350); };
+  $('bStatus').onchange = load;
+  load();
 }
 
-function viewBuyer(id) {
-  const buyer = dummyData.buyers.find(b => b.id === id);
-  const html = `
-    <div>
-      <button onclick="loadPage('buyers')" class="mb-6 text-blue-600 dark:text-blue-400 hover:underline">← Back to Buyers</button>
-      
-      <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
-        <h2 class="text-2xl font-bold text-gray-900 dark:text-white mb-6">${buyer.name}</h2>
-        
-        <div class="grid grid-cols-2 gap-6 mb-6">
-          <div>
-            <p class="text-gray-600 dark:text-gray-400">Email</p>
-            <p class="font-semibold text-gray-900 dark:text-white">${buyer.email}</p>
-          </div>
-          <div>
-            <p class="text-gray-600 dark:text-gray-400">Phone</p>
-            <p class="font-semibold text-gray-900 dark:text-white">${buyer.phone}</p>
-          </div>
-          <div>
-            <p class="text-gray-600 dark:text-gray-400">Joined</p>
-            <p class="font-semibold text-gray-900 dark:text-white">${buyer.joinDate}</p>
-          </div>
-        </div>
+async function viewBuyer(id) {
+  try {
+    const { buyer: b } = await adminApi('/buyers/' + id);
+    $('content').innerHTML = `<button onclick="loadPage('buyers')" class="mb-4 text-blue-600">← Back</button>
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6"><h2 class="text-2xl font-bold">${escapeHtml(b.name)}</h2>
+    <p>${escapeHtml(b.email)} · ${escapeHtml(b.phone || '—')}</p>
+    <p class="mt-2">Orders ${b.totalOrders} · Spent ${formatCurrency(b.totalSpent)} · Refund cases ${b.refundCases}</p>
+    ${b.suspended ? `<p class="text-red-600 mt-2">Suspended: ${escapeHtml(b.suspensionReason || '')}</p>` : ''}
+    <div class="flex gap-3 mt-4">
+      <button onclick="buyerAction('${b.id}','${b.suspended ? 'unsuspend' : 'suspend'}')" class="px-4 py-2 ${b.suspended ? 'bg-green-600' : 'bg-amber-600'} text-white rounded">${b.suspended ? 'Reactivate' : 'Suspend'}</button>
+      <button onclick="buyerAction('${b.id}','delete')" class="px-4 py-2 bg-red-600 text-white rounded">Delete</button></div></div>`;
+  } catch (e) { showToast(e.message, 'error'); }
+}
 
-        <div class="flex gap-3">
-          <button onclick="toggleBuyerStatus('${buyer.id}')" class="px-6 py-2 ${buyer.status === 'Active' ? 'bg-red-600 hover:bg-red-700' : 'bg-green-600 hover:bg-green-700'} text-white rounded-lg">
-            ${buyer.status === 'Active' ? 'Suspend' : 'Activate'} Buyer
-          </button>
-          <button onclick="openModal('Delete Buyer', 'Are you sure you want to delete this buyer?', () => { deleteBuyer('${buyer.id}'); })" class="px-6 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700">
-            Delete Buyer
-          </button>
-        </div>
-      </div>
-    </div>
-  `;
-  document.getElementById('content').innerHTML = html;
+function buyerAction(id, a) {
+  const done = () => a === 'delete' ? loadPage('buyers') : viewBuyer(id);
+  if (a === 'unsuspend') return adminApi(`/buyers/${id}/unsuspend`, { method: 'POST' }).then(done).catch(e => showToast(e.message, 'error'));
+  openModal(a === 'delete' ? 'Delete buyer' : 'Suspend buyer (1 month)', 'Give a reason (20+ chars).', async reason => {
+    try {
+      if (a === 'delete') await adminApi('/buyers/' + id, { method: 'DELETE' });
+      else await adminApi(`/buyers/${id}/suspend`, { method: 'POST', body: { duration: '1month', reason } });
+      showToast('Done');
+      done();
+    } catch (e) { showToast(e.message, 'error'); }
+  }, { requiresReason: true, placeholder: 'Reason...' });
 }
 
 // Sellers Management
@@ -1493,141 +1470,53 @@ function renderProductList(products) {
   document.getElementById('productStatusFilter').addEventListener('change', applyFilters);
 }
 
-function renderProducts() {
-  const content = document.getElementById('content');
-  content.innerHTML = renderProductState('Loading products...');
-  const apiBase = window.ADMIN_API_BASE || (window.location.protocol === 'file:'
-    ? 'http://localhost:5000/api'
-    : 'https://marketmix-backend.onrender.com/api');
-
-  fetch(`${apiBase}/products?page=1&limit=1000`)
-    .then(response => {
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      return response.json();
-    })
-    .then(payload => {
-      realProductData = (Array.isArray(payload?.data) ? payload.data : []).map(normalizeProduct);
-      renderProductList(realProductData);
-    })
-    .catch(error => {
-      console.error('Failed to load products:', error);
-      content.innerHTML = renderProductState('Unable to load products.', true);
-    });
+async function renderProducts() {
+  $('content').innerHTML = `<h1 class="text-3xl font-bold mb-6">Products</h1><div class="mb-4 flex gap-3">
+  <input id="pSearch" placeholder="Name, SKU, seller" class="flex-1 px-4 py-2 border rounded-lg dark:bg-gray-800 dark:text-white">
+  <select id="pStatus" class="px-4 py-2 border rounded-lg">${['all', 'active', 'inactive', 'out-of-stock', 'reported'].map(s => `<option>${s}</option>`).join('')}</select></div>
+  <div id="pStats" class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-4"></div><div id="pTable"></div>`;
+  const load = async () => {
+    try {
+      const d = await adminApi(`/products?limit=100&status=${$('pStatus').value}&search=${encodeURIComponent($('pSearch').value.trim())}`);
+      $('pStats').innerHTML = Object.entries(d.stats).map(([k, v]) => `<div class="bg-white dark:bg-gray-800 rounded-lg shadow p-4"><p class="text-xs uppercase text-gray-500">${escapeHtml(k.replace('_', ' '))}</p><p class="text-2xl font-bold">${v}</p></div>`).join('');
+      $('pTable').innerHTML = renderTable(['ID', 'Name', 'Category', 'Seller', 'Price', 'Stock', 'Status'], d.products.map(p => ({ ...p, price: formatCurrency(p.price) })), [{ label: 'View', callback: 'viewProduct' }]);
+    } catch (e) { $('pTable').innerHTML = `<p class="text-red-600">${escapeHtml(e.message)}</p>`; }
+  };
+  let t;
+  $('pSearch').oninput = () => { clearTimeout(t); t = setTimeout(load, 350); };
+  $('pStatus').onchange = load;
+  load();
 }
 
-function viewProduct(id) {
-  const product = realProductData.find(p => String(p.id) === String(id));
-  if (!product) {
-    document.getElementById('content').innerHTML = renderProductState('Unable to load product.', true);
-    return;
-  }
+async function viewProduct(id) {
+  try {
+    const { product: p } = await adminApi('/products/' + id);
+    $('content').innerHTML = `<button onclick="loadPage('products')" class="mb-4 text-blue-600">← Back</button>
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6 grid md:grid-cols-3 gap-6">
+      ${p.image ? `<img src="${escapeHtml(p.image)}" class="rounded-lg w-full">` : ''}
+      <div class="md:col-span-2 space-y-1"><h2 class="text-2xl font-bold">${escapeHtml(p.name)}</h2>
+      <p>${escapeHtml(p.seller)} · ${escapeHtml(p.category)}</p>
+      <p>Buyer price ${formatCurrency(p.price)} · Seller price ${p.sellerPrice ? formatCurrency(p.sellerPrice) : '—'}</p>
+      <p>Stock ${p.stock} · Sold ${p.unitsSold} · Views ${p.views}</p>
+      <p class="text-sm whitespace-pre-wrap">${escapeHtml(p.description || '')}</p>
+      ${p.adminDisabled ? `<p class="text-red-600">Disabled: ${escapeHtml(p.disabledReason || '')}</p>` : ''}
+      <h3 class="font-semibold mt-4">Reports (${p.reports.length})</h3>${p.reports.map(r => `<p class="text-sm">• ${escapeHtml(r.reason)}: ${escapeHtml(r.details || '')}</p>`).join('')}
+      <div class="flex gap-3 mt-4">
+      ${p.isActive ? `<button onclick="productAction('${p.id}','deactivate')" class="px-4 py-2 bg-red-600 text-white rounded">Disable</button>` : `<button onclick="productAction('${p.id}','activate')" class="px-4 py-2 bg-green-600 text-white rounded">Activate</button>`}
+      <button onclick="productAction('${p.id}','delete')" class="px-4 py-2 bg-gray-700 text-white rounded">Delete</button></div></div></div>`;
+  } catch (e) { showToast(e.message, 'error'); }
+}
 
-  const displayValue = (value) => value === undefined || value === null || value === '' ? 'Unavailable' : escapeHtml(String(value));
-  const productImages = [];
-  if (typeof product.main_image_url === 'string' && product.main_image_url.trim()) productImages.push(product.main_image_url);
-  if (Array.isArray(product.images)) {
-    product.images.forEach(image => {
-      const url = typeof image === 'string' ? image : image?.url;
-      if (typeof url === 'string' && url.trim()) productImages.push(url);
-    });
-  }
-  const specificationEntries = [
-    ['Color', product.color],
-    ['Size', product.size]
-  ].filter(([, value]) => value !== undefined && value !== null && value !== '');
-  if (product.dynamic_fields && typeof product.dynamic_fields === 'object' && !Array.isArray(product.dynamic_fields)) {
-    Object.entries(product.dynamic_fields).forEach(([label, value]) => {
-      if (value !== undefined && value !== null && value !== '') specificationEntries.push([label, value]);
-    });
-  }
-  const variants = Array.isArray(product.variants) ? product.variants : [];
-  const performanceMetrics = [
-    ['Orders', product.orders ?? product.order_count],
-    ['Units Sold', product.units_sold ?? product.unitsSold],
-    ['Gross Sales', product.gross_sales ?? product.grossSales],
-    ['Refunds', product.refunds],
-    ['Current Stock', product.stock_quantity ?? product.stock]
-  ];
-  const sellerId = product.seller_id;
-  const sellerButton = sellerId && typeof viewAdminSeller === 'function'
-    ? `<button onclick="viewAdminSeller('${escapeHtml(String(sellerId))}')" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">View Seller</button>`
-    : '';
-
-  const html = `
-    <div>
-      <button onclick="loadPage('products')" class="mb-6 text-blue-600 dark:text-blue-400 hover:underline">← Back to Products</button>
-      <div class="space-y-6">
-        <section class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-          <h2 class="text-xl font-bold text-gray-900 dark:text-white mb-5">Product Overview</h2>
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            ${[
-              ['Product ID', product.id],
-              ['Product Name', product.name],
-              ['Category', product.category],
-              ['Seller', product.seller],
-              ['Status', product.status],
-              ['Created Date', product.created_at],
-              ['Updated Date', product.updated_at]
-            ].map(([label, value]) => `<div><p class="text-sm text-gray-500 dark:text-gray-400">${label}</p><p class="mt-1 font-semibold text-gray-900 dark:text-white break-words">${displayValue(value)}</p></div>`).join('')}
-          </div>
-        </section>
-
-        <section class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-          <h2 class="text-xl font-bold text-gray-900 dark:text-white mb-5">Product Information</h2>
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div>
-              <p class="text-sm text-gray-500 dark:text-gray-400 mb-2">Product Images</p>
-              ${productImages.length
-                ? `<div class="grid grid-cols-2 sm:grid-cols-3 gap-3">${productImages.map(url => `<img src="${escapeHtml(url)}" alt="${displayValue(product.name)}" class="w-full aspect-square object-cover rounded-lg border border-gray-200 dark:border-gray-700">`).join('')}</div>`
-                : '<div class="rounded-lg border border-dashed border-gray-300 dark:border-gray-600 p-8 text-center text-sm text-gray-500 dark:text-gray-400">No product image available</div>'}
-            </div>
-            <div class="space-y-5">
-              <div><p class="text-sm text-gray-500 dark:text-gray-400">Description</p><p class="mt-1 text-gray-900 dark:text-white whitespace-pre-wrap break-words">${displayValue(product.description)}</p></div>
-              <div><p class="text-sm text-gray-500 dark:text-gray-400 mb-2">Specifications</p>${specificationEntries.length ? `<div class="space-y-2">${specificationEntries.map(([label, value]) => `<div class="flex flex-wrap gap-2 text-sm"><span class="font-semibold text-gray-700 dark:text-gray-300">${escapeHtml(label)}:</span><span class="text-gray-900 dark:text-white break-words">${displayValue(value)}</span></div>`).join('')}</div>` : '<p class="text-sm text-gray-500 dark:text-gray-400">Unavailable</p>'}</div>
-              <div><p class="text-sm text-gray-500 dark:text-gray-400 mb-2">Variants</p>${variants.length ? `<div class="space-y-2">${variants.map(variant => `<pre class="max-w-full overflow-x-auto rounded bg-gray-50 dark:bg-gray-700 p-3 text-xs text-gray-700 dark:text-gray-300">${escapeHtml(JSON.stringify(variant, null, 2))}</pre>`).join('')}</div>` : '<p class="text-sm text-gray-500 dark:text-gray-400">No variants available</p>'}</div>
-            </div>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 mt-6 pt-5 border-t border-gray-200 dark:border-gray-700">
-            <div><p class="text-sm text-gray-500 dark:text-gray-400">Price</p><p class="mt-1 font-semibold text-gray-900 dark:text-white">${product.price === undefined || product.price === null || product.price === '' ? 'Unavailable' : formatCurrency(product.price)}</p></div>
-            <div><p class="text-sm text-gray-500 dark:text-gray-400">Stock</p><p class="mt-1 font-semibold text-gray-900 dark:text-white">${displayValue(product.stock_quantity ?? product.stock)}</p></div>
-          </div>
-        </section>
-
-        <section class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-          <div class="flex flex-wrap items-center justify-between gap-3 mb-5"><h2 class="text-xl font-bold text-gray-900 dark:text-white">Seller Information</h2>${sellerButton}</div>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
-            <div><p class="text-sm text-gray-500 dark:text-gray-400">Seller Name/Shop Name</p><p class="mt-1 font-semibold text-gray-900 dark:text-white">${displayValue(product.seller)}</p></div>
-            <div><p class="text-sm text-gray-500 dark:text-gray-400">Seller ID</p><p class="mt-1 font-semibold text-gray-900 dark:text-white break-words">${displayValue(product.seller_id)}</p></div>
-            <div><p class="text-sm text-gray-500 dark:text-gray-400">Seller Status</p><p class="mt-1 font-semibold text-gray-900 dark:text-white">${displayValue(product.seller_status)}</p></div>
-          </div>
-        </section>
-
-        <section class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-          <h2 class="text-xl font-bold text-gray-900 dark:text-white mb-5">Product Performance</h2>
-          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">${performanceMetrics.map(([label, value]) => `<div class="rounded-lg border border-gray-200 dark:border-gray-700 p-4"><p class="text-sm text-gray-500 dark:text-gray-400">${label}</p><p class="mt-2 font-bold text-gray-900 dark:text-white">${label === 'Gross Sales' && value !== undefined && value !== null ? formatCurrency(value) : displayValue(value)}</p></div>`).join('')}</div>
-        </section>
-
-        <section class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-          <h2 class="text-xl font-bold text-gray-900 dark:text-white mb-3">Product Moderation</h2>
-          <p class="text-sm text-gray-500 dark:text-gray-400">Existing product controls are frontend-only and are not connected to a backend moderation workflow.</p>
-        </section>
-
-        <section class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-          <h2 class="text-xl font-bold text-gray-900 dark:text-white mb-3">Recent Activity</h2>
-          <p class="text-sm text-gray-500 dark:text-gray-400">No activity available</p>
-        </section>
-
-        <section class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-          <h2 class="text-xl font-bold text-gray-900 dark:text-white mb-5">Admin Actions</h2>
-          <div class="flex flex-wrap gap-3">
-            <button onclick="toggleProductStatus('${escapeHtml(String(product.id))}')" class="px-6 py-2 ${product.status === 'Active' ? 'bg-red-600 hover:bg-red-700' : 'bg-green-600 hover:bg-green-700'} text-white rounded-lg">${product.status === 'Active' ? 'Deactivate' : 'Activate'} Product</button>
-            <button onclick="openModal('Delete Product','Are you sure you want to delete this product?', () => { deleteProduct('${escapeHtml(String(product.id))}'); })" class="px-6 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700">Delete Product</button>
-          </div>
-        </section>
-      </div>
-    </div>
-  `;
-  document.getElementById('content').innerHTML = html;
+function productAction(id, a) {
+  const run = async body => {
+    try {
+      if (a === 'delete') await adminApi('/products/' + id, { method: 'DELETE' });
+      else await adminApi(`/products/${id}/${a}`, { method: 'POST', body });
+      showToast('Done');
+      a === 'delete' ? loadPage('products') : viewProduct(id);
+    } catch (e) { showToast(e.message, 'error'); }
+  };
+  a === 'activate' ? run() : openModal(a === 'delete' ? 'Delete product' : 'Disable product', 'Reason (20+ chars)', reason => run({ reason }), { requiresReason: true });
 }
 
 // Orders Management
@@ -1701,8 +1590,8 @@ async function fetchAdminOrders() {
       ['Order #', 'Buyer', 'Seller(s)', 'Items', 'Amount', 'Status', 'Payment', 'Date'],
       adminOrdersState.orders.map(o => ({
         'order#': o.orderNumber,
-        buyer: `${escapeHtml(o.buyerName)}<br><small class="text-gray-500">${escapeHtml(o.buyerEmail)}</small>`,
-        'seller(s)': escapeHtml(o.sellerNames),
+        buyer: { __html: `${escapeHtml(o.buyerName)}<br><small class="text-gray-500">${escapeHtml(o.buyerEmail)}</small>` },
+        'seller(s)': o.sellerNames,
         items: o.itemCount,
         amount: formatCurrency(o.totalAmount),
         status: o.status.charAt(0).toUpperCase() + o.status.slice(1),
@@ -1850,39 +1739,33 @@ async function updateAdminOrderStatus(orderId) {
 }
 
 // Categories Management
-function renderCategories() {
-  const html = `
-    <div>
-      <h1 class="text-3xl font-bold text-gray-900 dark:text-white mb-6">Categories Management</h1>
-      
-      <button onclick="addCategory()" class="mb-6 px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">+ Add Category</button>
-
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        ${dummyData.categories.map(cat => `
-          <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-            <h3 class="font-bold text-gray-900 dark:text-white mb-2">${cat.name}</h3>
-            <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">${cat.products} products</p>
-            <div class="flex gap-2">
-              <button onclick="toggleCategoryStatus('${cat.id}')" class="flex-1 px-3 py-2 text-sm ${cat.status === 'Active' ? 'bg-red-100 text-red-600' : 'bg-green-100 text-green-600'} rounded hover:opacity-80">
-                ${cat.status === 'Active' ? 'Deactivate' : 'Activate'}
-              </button>
-              <button onclick="openModal('Delete Category', 'Are you sure you want to delete ${cat.name}?', () => { deleteCategory('${cat.id}'); })" class="px-3 py-2 text-sm bg-red-100 text-red-600 rounded hover:opacity-80">Delete</button>
-            </div>
-          </div>
-        `).join('')}
-      </div>
-    </div>
-  `;
-  document.getElementById('content').innerHTML = html;
+async function renderCategories() {
+  try {
+    const { categories } = await adminApi('/categories');
+    $('content').innerHTML = `<h1 class="text-3xl font-bold mb-6">Categories</h1><button onclick="saveCategory()" class="mb-6 px-6 py-2 bg-green-600 text-white rounded-lg">+ Add</button>
+    <div class="grid md:grid-cols-3 gap-6">${categories.map(k => `<div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+      <h3 class="font-bold">${escapeHtml(k.name)}</h3><p class="text-sm text-gray-500 mb-4">${k.productCount} products · ${k.subcategoryCount} subcategories</p>
+      <div class="flex gap-2 text-sm"><button onclick="saveCategory('${k.id}')" class="px-3 py-1 bg-blue-100 text-blue-700 rounded">Rename</button>
+      <button onclick="catAction('${k.id}','toggle')" class="px-3 py-1 bg-amber-100 text-amber-700 rounded">${k.isActive ? 'Deactivate' : 'Activate'}</button>
+      <button onclick="catAction('${k.id}','delete')" class="px-3 py-1 bg-red-100 text-red-700 rounded">Delete</button></div></div>`).join('')}</div>`;
+  } catch (e) { $('content').innerHTML = `<p class="text-red-600 p-6">${escapeHtml(e.message)}</p>`; }
 }
 
-function addCategory() {
+async function saveCategory(id) {
   const name = prompt('Category name:');
-  if (name) {
-    dummyData.categories.push({ id: 'CAT' + (dummyData.categories.length + 1), name, status: 'Active', products: 0 });
+  if (!name) return;
+  try {
+    await adminApi(id ? '/categories/' + id : '/categories', { method: id ? 'PUT' : 'POST', body: { name } });
     renderCategories();
-    showToast('Category added successfully');
-  }
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function catAction(id, a) {
+  try {
+    if (a === 'delete') await adminApi('/categories/' + id, { method: 'DELETE' });
+    else await adminApi(`/categories/${id}/toggle`, { method: 'POST' });
+    renderCategories();
+  } catch (e) { showToast(e.message, 'error'); }
 }
 
 // Reports & Analytics
@@ -1916,20 +1799,7 @@ function renderReports() {
 
           <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
             <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Top Selling Categories</h2>
-            <div class="space-y-4">
-              ${['Electronics', 'Fashion', 'Home & Garden', 'Sports'].map((cat, idx) => {
-                const pct = 100 - idx * 15;
-                return `
-                <div class="flex items-center justify-between">
-                  <p class="text-gray-700 dark:text-gray-300 w-32">${cat}</p>
-                  <div class="w-40 h-6 bg-gray-200 dark:bg-gray-700 rounded overflow-hidden relative">
-                    <div class="h-full bg-blue-500" style="width: ${pct}%"></div>
-                    <span class="absolute inset-0 flex items-center justify-center text-xs font-semibold text-gray-900 dark:text-white">${pct}%</span>
-                  </div>
-                </div>
-              `;
-              }).join('')}
-            </div>
+            <div id="reportCategories" class="space-y-4"></div>
           </div>
         </div>
     </div>
@@ -1960,100 +1830,26 @@ function renderReports() {
   }, 50);
 }
 
-// Build / update the sales chart using orders in dummyData
-function generateReport() {
-  const startStr = document.getElementById('reportStart')?.value;
-  const endStr = document.getElementById('reportEnd')?.value;
-  const interval = document.getElementById('reportInterval')?.value || 'day';
-
-  const start = startStr ? new Date(startStr) : null;
-  const end = endStr ? new Date(endStr) : null;
-
-  const agg = aggregateSales(start, end, interval);
-  const labels = agg.labels;
-  const data = agg.values;
-
-  const canvas = document.getElementById('salesChart');
-  if (!canvas) return;
-  const ctx = canvas.getContext('2d');
-
-  // register datalabels plugin if available
-  if (window.Chart && window.Chart.register && window.ChartDataLabels) {
-    try { Chart.register(ChartDataLabels); } catch (e) { /* ignore */ }
-  }
-
-  if (salesChart) {
-    salesChart.data.labels = labels;
-    salesChart.data.datasets[0].data = data;
-    salesChart.update();
-    return;
-  }
-
-  const total = data.reduce((s, v) => s + v, 0) || 1;
-
-  salesChart = new Chart(ctx, {
-    type: 'bar',
-    data: {
-      labels: labels,
-      datasets: [{ label: 'Sales', data: data, backgroundColor: '#3b82f6' }]
-    },
-    options: {
-      plugins: {
-        legend: { display: false },
-        tooltip: {
-          callbacks: {
-            label: function(context) {
-              const v = context.raw || 0;
-              const pct = total ? (v / total * 100).toFixed(1) : '0.0';
-              return `₦${v.toFixed(2)} (${pct}%)`;
-            }
-          }
-        },
-        datalabels: {
-          color: '#111827',
-          anchor: 'end',
-          align: 'start',
-          formatter: function(value) {
-            const pct = total ? (value / total * 100).toFixed(1) : '0.0';
-            return pct + '%';
-          },
-          font: { weight: '600' }
-        }
-      },
-      scales: { y: { beginAtZero: true } }
-    }
-  });
-}
-
-// Aggregate orders by day or month between start and end inclusive
-function aggregateSales(start, end, interval) {
-  const orders = (window.dummyData && window.dummyData.orders) || [];
-  const map = new Map();
-
-  orders.forEach(o => {
-    if (!o.date) return;
-    const d = new Date(o.date);
-    // normalize to local midnight for comparisons
-    d.setHours(0,0,0,0);
-    if (start) { const s = new Date(start); s.setHours(0,0,0,0); if (d < s) return; }
-    if (end) { const e = new Date(end); e.setHours(23,59,59,999); if (d > e) return; }
-
-    let key;
-    if (interval === 'month') {
-      const m = d.getMonth() + 1; const y = d.getFullYear();
-      key = `${y}-${String(m).padStart(2,'0')}`;
-    } else {
-      key = d.toISOString().split('T')[0];
-    }
-
-    const prev = map.get(key) || 0;
-    map.set(key, prev + (parseFloat(o.amount) || 0));
-  });
-
-  const keys = Array.from(map.keys()).sort();
-  const values = keys.map(k => map.get(k));
-  if (keys.length === 0) return { labels: ['No data'], values: [0] };
-  return { labels: keys, values };
+async function generateReport() {
+  try {
+    const d = await adminApi(`/sales-reports?from=${$('reportStart').value}&to=${$('reportEnd').value}&interval=${$('reportInterval').value}`);
+    if (salesChart) salesChart.destroy();
+    salesChart = new Chart($('salesChart'), {
+      type: 'bar',
+      data: { labels: d.series.labels, datasets: [{ label: 'Gross sales (₦)', data: d.series.revenue, backgroundColor: '#FF7A00' }] },
+      options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+    });
+    $('reportCategories').innerHTML = d.categories.map(c => {
+      const share = Math.max(0, Math.min(100, Number(c.share) || 0));
+      return `<div class="flex items-center justify-between">
+        <p class="text-gray-700 dark:text-gray-300 w-32">${escapeHtml(c.category)}</p>
+        <div class="w-40 h-6 bg-gray-200 dark:bg-gray-700 rounded overflow-hidden relative">
+          <div class="h-full bg-blue-500" style="width: ${share}%"></div>
+          <span class="absolute inset-0 flex items-center justify-center text-xs font-semibold text-gray-900 dark:text-white">${share}%</span>
+        </div>
+      </div>`;
+    }).join('') || '<p class="text-sm text-gray-500">No category data.</p>';
+  } catch (e) { showToast(e.message, 'error'); }
 }
 
 // Generate and render the revenue chart for dashboard
@@ -2182,179 +1978,15 @@ function getMonthlyRevenue() {
   return { labels, values };
 }
 
-// Export report data as CSV
-function exportReportCSV() {
-  const startStr = document.getElementById('reportStart')?.value;
-  const endStr = document.getElementById('reportEnd')?.value;
-  const interval = document.getElementById('reportInterval')?.value || 'day';
-
-  const start = startStr ? new Date(startStr) : null;
-  const end = endStr ? new Date(endStr) : null;
-
-  const agg = aggregateSales(start, end, interval);
-  const labels = agg.labels;
-  const values = agg.values;
-
-  const total = values.reduce((s, v) => s + v, 0) || 1;
-
-  // Build CSV
-  let csv = 'Date/Period,Sales Amount,Percentage\n';
-  labels.forEach((label, idx) => {
-    const val = values[idx];
-    const pct = ((val / total) * 100).toFixed(2);
-    csv += `"${label}","${val.toFixed(2)}","${pct}%"\n`;
-  });
-  csv += `\nTotal,"${total.toFixed(2)}","100%"\n`;
-
-  // Download
-  const blob = new Blob([csv], { type: 'text/csv' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `sales_report_${startStr}_to_${endStr}.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
-  showToast('CSV exported successfully', 'success');
-}
-
-// Export report data as PDF
-function exportReportPDF() {
-  const startStr = document.getElementById('reportStart')?.value;
-  const endStr = document.getElementById('reportEnd')?.value;
-  const interval = document.getElementById('reportInterval')?.value || 'day';
-
-  const start = startStr ? new Date(startStr) : null;
-  const end = endStr ? new Date(endStr) : null;
-
-  const agg = aggregateSales(start, end, interval);
-  const labels = agg.labels;
-  const values = agg.values;
-
-  const total = values.reduce((s, v) => s + v, 0) || 1;
-
-  // Simple PDF generation using basic HTML (no external lib needed for simple PDFs)
-  let html = '<html><head><style>';
-  html += 'body { font-family: Arial, sans-serif; margin: 20px; } ';
-  html += 'h1 { color: #1f2937; } ';
-  html += 'table { width: 100%; border-collapse: collapse; margin: 20px 0; } ';
-  html += 'th, td { padding: 10px; text-align: left; border: 1px solid #ddd; } ';
-  html += 'th { background-color: #3b82f6; color: white; } ';
-  html += 'tr:nth-child(even) { background-color: #f3f4f6; } ';
-  html += '</style></head><body>';
-  html += '<h1>MarketMix Sales Report</h1>';
-  html += `<p><strong>Date Range:</strong> ${startStr} to ${endStr}</p>`;
-  html += `<p><strong>Interval:</strong> ${interval.charAt(0).toUpperCase() + interval.slice(1)}</p>`;
-  html += '<table><thead><tr><th>Date/Period</th><th>Sales Amount</th><th>Percentage</th></tr></thead><tbody>';
-
-  labels.forEach((label, idx) => {
-    const val = values[idx];
-    const pct = ((val / total) * 100).toFixed(2);
-    html += `<tr><td>${label}</td><td>₦${val.toFixed(2)}</td><td>${pct}%</td></tr>`;
-  });
-
-  html += `<tr style="background-color: #dbeafe; font-weight: bold;"><td>TOTAL</td><td>₦${total.toFixed(2)}</td><td>100%</td></tr>`;
-  html += '</tbody></table></body></html>';
-
-  // Convert to PDF using browser's print-to-PDF
-  const printWindow = window.open('', '', 'height=600,width=800');
-  printWindow.document.write(html);
-  printWindow.document.close();
-  printWindow.print();
-  showToast('PDF generated - check your print dialog', 'success');
-}
-
-// Transactions
-function renderTransactions() {
-  const html = `
-    <div>
-      <h1 class="text-3xl font-bold text-gray-900 dark:text-white mb-6">Transactions</h1>
-      
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-        ${renderCard('Wallet Balance', '₦45,230.50', 'wallet', 'blue')}
-        ${renderCard('Monthly Earnings', '₦12,500.00', 'dollar-sign', 'green')}
-        ${renderCard('Pending Payouts', '₦3,200.00', 'clock', 'orange')}
-        ${renderCard('Withdrawal Requests', '5', 'arrow-right', 'red')}
-      </div>
-
-      <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-        <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Withdrawal Requests</h2>
-        <div class="overflow-x-auto">
-          <table class="w-full">
-            <thead class="bg-gray-100 dark:bg-gray-700">
-              <tr>
-                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-700 dark:text-gray-200">ID</th>
-                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-700 dark:text-gray-200">Seller</th>
-                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-700 dark:text-gray-200">Amount</th>
-                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-700 dark:text-gray-200">Status</th>
-                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-700 dark:text-gray-200">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${dummyData.withdrawals.map(wr => `
-                <tr class="border-b border-gray-200 dark:border-gray-600 hover:bg-blue-50 dark:hover:bg-gray-600">
-                  <td class="px-6 py-4 text-gray-700 dark:text-gray-300">${wr.id}</td>
-                  <td class="px-6 py-4 text-gray-700 dark:text-gray-300">${wr.seller}</td>
-                  <td class="px-6 py-4 font-semibold text-gray-900 dark:text-white">₦${wr.amount.toFixed(2)}</td>
-                  <td class="px-6 py-4">
-                    <span class="px-3 py-1 rounded-full text-xs font-semibold ${
-                      wr.status === 'Pending' ? 'bg-yellow-100 text-yellow-800' :
-                      wr.status === 'Approved' ? 'bg-green-100 text-green-800' :
-                      'bg-red-100 text-red-800'
-                    }">${wr.status}</span>
-                  </td>
-                  <td class="px-6 py-4">
-                    ${wr.status === 'Pending' ? `<button onclick="approveWithdrawal('${wr.id}')" class="px-3 py-1 text-xs bg-green-600 text-white rounded hover:bg-green-700">Approve</button>` : '<span class="text-gray-500 text-xs">-</span>'}
-                  </td>
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  `;
-  document.getElementById('content').innerHTML = html;
-}
-
-// Admin Users
-function renderAdminUsers() {
-  const html = `
-    <div>
-      <h1 class="text-3xl font-bold text-gray-900 dark:text-white mb-6">Admin Users</h1>
-      
-      <button onclick="openAddAdminUserModal()" class="mb-6 px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">+ Add Admin User</button>
-
-      <div class="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
-        <table class="w-full">
-          <thead class="bg-gray-100 dark:bg-gray-700">
-            <tr>
-              <th class="px-6 py-3 text-left text-xs font-semibold text-gray-700 dark:text-gray-200">Name</th>
-              <th class="px-6 py-3 text-left text-xs font-semibold text-gray-700 dark:text-gray-200">Email</th>
-              <th class="px-6 py-3 text-left text-xs font-semibold text-gray-700 dark:text-gray-200">Role</th>
-              <th class="px-6 py-3 text-left text-xs font-semibold text-gray-700 dark:text-gray-200">Status</th>
-              <th class="px-6 py-3 text-left text-xs font-semibold text-gray-700 dark:text-gray-200">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${dummyData.adminUsers.map(admin => `
-              <tr class="border-b border-gray-200 dark:border-gray-600 hover:bg-blue-50 dark:hover:bg-gray-600">
-                <td class="px-6 py-4 text-gray-700 dark:text-gray-300">${admin.name}</td>
-                <td class="px-6 py-4 text-gray-700 dark:text-gray-300">${admin.email}</td>
-                <td class="px-6 py-4 text-gray-700 dark:text-gray-300">${admin.role}</td>
-                <td class="px-6 py-4"><span class="px-3 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-800">${admin.status}</span></td>
-                <td class="px-6 py-4"><button onclick="openEditAdminUserModal('${admin.id}')" class="px-3 py-1 text-xs bg-blue-600 text-white rounded hover:bg-blue-700">Edit</button></td>
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  `;
-  document.getElementById('content').innerHTML = html;
-}
+const exportReportCSV = () => downloadAdmin(`/sales-reports/export?from=${$('reportStart').value}&to=${$('reportEnd').value}&interval=${$('reportInterval').value}`, 'sales-report.csv').catch(e => showToast(e.message, 'error'));
+const exportReportPDF = () => window.print();
 
 // Profile
 function renderProfile() {
+  const { user } = JSON.parse(localStorage.adminSession);
+  const name = escapeHtml(user.name || '—');
+  const email = escapeHtml(user.email || '—');
+  const phone = escapeHtml(user.phone || '—');
   const html = `
     <div>
       <h1 class="text-3xl font-bold text-gray-900 dark:text-white mb-6">My Profile</h1>
@@ -2362,20 +1994,20 @@ function renderProfile() {
         <div class="flex items-center gap-6 mb-6">
           <img src="https://via.placeholder.com/96" alt="Admin avatar" class="w-24 h-24 rounded-full">
           <div>
-            <p class="text-lg font-semibold text-gray-900 dark:text-white">Admin User</p>
-            <p class="text-sm text-gray-600 dark:text-gray-300">admin@marketmix.com</p>
-            <p class="text-sm text-gray-600 dark:text-gray-300">+1 (555) 123-4567</p>
+            <p class="text-lg font-semibold text-gray-900 dark:text-white">${name}</p>
+            <p class="text-sm text-gray-600 dark:text-gray-300">${email}</p>
+            <p class="text-sm text-gray-600 dark:text-gray-300">${phone}</p>
           </div>
         </div>
 
         <div class="space-y-4">
           <div>
             <label class="block text-gray-700 dark:text-gray-300 mb-1">Full name</label>
-            <input class="w-full px-3 py-2 border rounded dark:bg-gray-700 dark:text-white" value="Admin User">
+            <input class="w-full px-3 py-2 border rounded dark:bg-gray-700 dark:text-white" value="${name}">
           </div>
           <div>
             <label class="block text-gray-700 dark:text-gray-300 mb-1">Email</label>
-            <input class="w-full px-3 py-2 border rounded dark:bg-gray-700 dark:text-white" value="admin@marketmix.com">
+            <input class="w-full px-3 py-2 border rounded dark:bg-gray-700 dark:text-white" value="${email}">
           </div>
           <div class="flex gap-3">
             <button class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">Save</button>
@@ -2390,55 +2022,12 @@ function renderProfile() {
 
 // Settings
 function renderSettings() {
-  const html = `
-    <div>
-      <h1 class="text-3xl font-bold text-gray-900 dark:text-white mb-6">Settings</h1>
-      
-      <div class="space-y-6">
-        <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-          <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">General Settings</h2>
-          <div class="space-y-4">
-            <div>
-              <label class="block text-gray-700 dark:text-gray-300 mb-2">Site Name</label>
-              <input type="text" value="MarketMix" class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:text-white">
-            </div>
-            <div>
-              <label class="block text-gray-700 dark:text-gray-300 mb-2">Site Logo URL</label>
-              <input type="text" value="https://marketmix.com/logo.png" class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:text-white">
-            </div>
-            <button onclick="showToast('Settings saved')" class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">Save Changes</button>
-          </div>
-        </div>
-
-        <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-          <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Email Settings</h2>
-          <div class="space-y-4">
-            <div>
-              <label class="block text-gray-700 dark:text-gray-300 mb-2">SMTP Server</label>
-              <input type="text" value="smtp.gmail.com" class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:text-white">
-            </div>
-            <div>
-              <label class="block text-gray-700 dark:text-gray-300 mb-2">SMTP Port</label>
-              <input type="text" value="587" class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:text-white">
-            </div>
-            <button onclick="showToast('Email settings saved')" class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">Save Changes</button>
-          </div>
-        </div>
-
-        <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-          <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Payment Gateway</h2>
-          <div class="space-y-4">
-            <div>
-              <label class="block text-gray-700 dark:text-gray-300 mb-2">Stripe Secret Key</label>
-              <input type="password" value="sk_test_****" class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:text-white">
-            </div>
-            <button onclick="showToast('Payment settings saved')" class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">Save Changes</button>
-          </div>
-        </div>
-      </div>
-    </div>
-  `;
-  document.getElementById('content').innerHTML = html;
+  document.getElementById('content').innerHTML = `
+    <h1 class="text-3xl font-bold text-gray-900 dark:text-white mb-6">Settings</h1>
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+      <p class="font-semibold text-gray-900 dark:text-white">Settings are coming soon.</p>
+      <p class="mt-2 text-sm text-gray-600 dark:text-gray-300">Configuration options will appear here when they can be saved securely.</p>
+    </div>`;
 }
 
 function renderDebtAdjustments() {

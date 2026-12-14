@@ -1,219 +1,326 @@
-const cmsData = {
-  pages: [
-    { name: 'Homepage', category: 'Landing', status: 'Published', updated: '2026-08-03', by: 'Admin', visibility: 'Public' },
-    { name: 'About Us', category: 'Info', status: 'Published', updated: '2026-07-29', by: 'Editor', visibility: 'Public' },
-    { name: 'Contact Us', category: 'Support', status: 'Published', updated: '2026-07-25', by: 'Support', visibility: 'Public' },
-    { name: 'FAQ', category: 'Help', status: 'Draft', updated: '2026-07-20', by: 'Editor', visibility: 'Public' },
-    { name: 'Privacy Policy', category: 'Legal', status: 'Published', updated: '2026-06-30', by: 'Legal', visibility: 'Public' },
-    { name: 'Terms & Conditions', category: 'Legal', status: 'Scheduled', updated: '2026-07-31', by: 'Legal', visibility: 'Public' },
-    { name: 'Shipping Policy', category: 'Info', status: 'Hidden', updated: '2026-07-10', by: 'Logistics', visibility: 'Private' },
-    { name: 'Return Policy', category: 'Info', status: 'Published', updated: '2026-07-05', by: 'Support', visibility: 'Public' }
-  ],
-  sections: [
-    'Hero Banner','Featured Categories','Featured Products','Featured Sellers','Testimonials','Blog Section','Newsletter','Footer'
-  ],
-  banners: [
-    { id: 'BNR-01', title: 'Summer Sale', location: 'Homepage Hero', schedule: '2026-08-05 to 2026-08-12', status: 'Active' },
-    { id: 'BNR-02', title: 'Free Shipping', location: 'Category Sidebar', schedule: 'Always', status: 'Active' }
-  ],
-  activity: [
-    'Homepage Updated by Admin • 2 hrs ago',
-    'Banner Published • 1 day ago',
-    'Privacy Policy Edited • 4 days ago',
-    'FAQ Updated • 6 days ago',
-    'Homepage Hero Changed • 2 weeks ago'
-  ]
-};
+const cmsData = { pages: [], sections: [], banners: [], activity: [], summary: {} };
+
+async function loadCms() {
+  const [summary, pages, sections, banners, activity] = await Promise.all(
+    ['/cms/summary', '/cms/pages', '/cms/sections', '/cms/banners', '/cms/activity'].map(path => adminApi(path))
+  );
+  cmsData.summary = summary;
+  cmsData.pages = pages.pages.map(page => ({
+    id: page.id,
+    name: page.title,
+    category: page.category,
+    status: (page.status || '').replace(/^./, c => c.toUpperCase()),
+    updated: (page.updatedAt || '').slice(0, 10),
+    by: page.updatedBy || '',
+    visibility: page.visibility || '',
+    raw: page
+  }));
+  cmsData.sections = sections.sections;
+  cmsData.banners = banners.banners.map(banner => ({
+    id: banner.id,
+    title: banner.title,
+    location: banner.location,
+    schedule: `${String(banner.startsAt || 'now').slice(0, 10)} → ${String(banner.endsAt || 'always').slice(0, 10)}`,
+    status: banner.status,
+    raw: banner
+  }));
+  cmsData.activity = activity.activity.map(item => `${item.text} • ${fmtDate(item.at)}`);
+}
 
 function renderCmsSummaryCards() {
+  const summary = cmsData.summary;
   const cards = [
-    { title: 'Published Pages', value: cmsData.pages.filter(p=>p.status==='Published').length, icon: 'fa-file-alt' },
-    { title: 'Draft Pages', value: cmsData.pages.filter(p=>p.status==='Draft').length, icon: 'fa-pencil-alt' },
-    { title: 'Homepage Sections', value: cmsData.sections.length, icon: 'fa-th-large' },
-    { title: 'Active Banners', value: cmsData.banners.filter(b=>b.status==='Active').length, icon: 'fa-image' },
-    { title: 'Featured Categories', value: 12, icon: 'fa-star' },
-    { title: 'Last Updated', value: '2026-08-03', icon: 'fa-clock' }
+    ['Published Pages', summary.published, 'fa-file-alt'],
+    ['Draft Pages', summary.drafts, 'fa-pencil-alt'],
+    ['Homepage Sections', summary.sections, 'fa-th-large'],
+    ['Active Banners', summary.activeBanners, 'fa-image'],
+    ['Last Updated', summary.lastUpdated ? String(summary.lastUpdated).slice(0, 10) : '—', 'fa-clock']
   ];
-  const container = document.getElementById('summaryCards');
-  if (!container) return;
-  container.innerHTML = cards.map(c=>`
-    <div class="metric-card rounded-2xl border border-slate-200 bg-white p-4 shadow-sm hover:shadow-md transition">
+  $('summaryCards').innerHTML = cards.map(([title, value, icon]) => `
+    <div class="metric-card rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
       <div class="mb-3 flex items-center justify-between">
-        <div class="rounded-xl bg-gradient-to-br from-slate-100 to-slate-200 px-3 py-2 text-slate-700"><i class="fa-solid ${c.icon}"></i></div>
-        <span class="rounded-full bg-slate-50 px-2 py-1 text-xs font-semibold text-slate-600">${c.title}</span>
+        <div class="rounded-xl bg-slate-100 px-3 py-2 text-slate-700"><i class="fa-solid ${icon}"></i></div>
+        <span class="rounded-full bg-slate-50 px-2 py-1 text-xs font-semibold text-slate-600">${title}</span>
       </div>
-      <p class="text-sm text-slate-500">${c.title}</p>
-      <p class="mt-2 text-2xl font-semibold text-slate-900">${c.value}</p>
-    </div>
-  `).join('');
+      <p class="text-sm text-slate-500">${title}</p>
+      <p class="mt-2 text-2xl font-semibold text-slate-900">${escapeHtml(value ?? '—')}</p>
+    </div>`).join('');
 }
 
 function renderPagesTable() {
-  const body = document.getElementById('pagesTableBody');
-  if (!body) return;
-  body.innerHTML = cmsData.pages.map(p=>`
+  const body = $('pagesTableBody');
+  body.innerHTML = cmsData.pages.length ? cmsData.pages.map(page => `
     <tr>
-      <td class="px-4 py-3 font-medium text-slate-900">${p.name}</td>
-      <td class="px-4 py-3">${p.category}</td>
-      <td class="px-4 py-3"><span class="px-2 py-1 rounded-full text-xs bg-slate-100">${p.status}</span></td>
-      <td class="px-4 py-3">${p.updated}</td>
-      <td class="px-4 py-3">${p.by}</td>
-      <td class="px-4 py-3">${p.visibility}</td>
+      <td class="px-4 py-3 font-medium text-slate-900">${escapeHtml(page.name)}</td>
+      <td class="px-4 py-3">${escapeHtml(page.category || '')}</td>
+      <td class="px-4 py-3"><span class="rounded-full bg-slate-100 px-2 py-1 text-xs">${escapeHtml(page.status)}</span></td>
+      <td class="px-4 py-3">${escapeHtml(page.updated)}</td>
+      <td class="px-4 py-3">${escapeHtml(page.by)}</td>
+      <td class="px-4 py-3">${escapeHtml(page.visibility)}</td>
       <td class="px-4 py-3">
         <div class="flex gap-2">
-          <button class="view-page-btn rounded-lg border px-3 py-1" data-name="${p.name}">View</button>
-          <button class="edit-page-btn rounded-lg border px-3 py-1" data-name="${p.name}">Edit</button>
-          <button class="duplicate-page-btn rounded-lg border px-3 py-1" data-name="${p.name}">Duplicate</button>
-          <button class="delete-page-btn rounded-lg border px-3 py-1 text-red-600" data-name="${p.name}">Delete</button>
+          <button class="view-page-btn rounded-lg border px-3 py-1" data-id="${escapeHtml(page.id)}">View</button>
+          <button class="edit-page-btn rounded-lg border px-3 py-1" data-id="${escapeHtml(page.id)}">Edit</button>
+          <button class="delete-page-btn rounded-lg border px-3 py-1 text-red-600" data-id="${escapeHtml(page.id)}">Delete</button>
         </div>
       </td>
-    </tr>
-  `).join('');
+    </tr>`).join('') : '<tr><td colspan="7" class="p-6 text-center">No pages.</td></tr>';
 
-  document.querySelectorAll('.edit-page-btn').forEach(b=>b.addEventListener('click', (e)=> openEditor(e.currentTarget.dataset.name)));
-  document.querySelectorAll('.view-page-btn').forEach(b=>b.addEventListener('click', (e)=> openPreview('Page: '+e.currentTarget.dataset.name, renderPagePreviewHtml(e.currentTarget.dataset.name))));
-  document.querySelectorAll('.delete-page-btn').forEach(b=>b.addEventListener('click', (e)=> { if(confirm('Delete page?')) { cmsData.pages = cmsData.pages.filter(p=>p.name!==e.currentTarget.dataset.name); renderPagesTable(); showToast('Page deleted','success'); }}));
+  body.querySelectorAll('.edit-page-btn').forEach(button => {
+    button.onclick = () => openEditorById(button.dataset.id);
+  });
+  body.querySelectorAll('.view-page-btn').forEach(button => {
+    button.onclick = () => {
+      const page = cmsData.pages.find(item => String(item.id) === button.dataset.id);
+      if (page) openPreview(`Page: ${page.name}`, renderPagePreviewHtml(page.name));
+    };
+  });
+  body.querySelectorAll('.delete-page-btn').forEach(button => {
+    button.onclick = async () => {
+      if (!confirm('Delete this page?')) return;
+      try {
+        await adminApi('/cms/pages/' + encodeURIComponent(button.dataset.id), { method: 'DELETE' });
+        await loadCms();
+        await initializeWebsiteCMSPage(true);
+      } catch (error) {
+        showToast(error.message, 'error');
+      }
+    };
+  });
 }
 
 function renderHomepageSections() {
-  const container = document.getElementById('sectionsList');
-  if (!container) return;
-  container.innerHTML = cmsData.sections.map(s=>`
-    <div class="flex items-center justify-between border p-3 rounded-lg">
-      <div>
-        <p class="font-semibold">${s}</p>
-        <p class="text-xs text-slate-500">Manage ${s.toLowerCase()} content and settings.</p>
-      </div>
-      <div class="flex gap-2">
-        <label class="inline-flex items-center"><input type="checkbox" class="section-toggle" data-name="${s}" checked /><span class="ml-2 text-sm">Enabled</span></label>
-        <button class="rounded-xl border px-3 py-1 preview-section-btn" data-name="${s}">Preview</button>
-        <button class="rounded-xl border px-3 py-1 edit-section-btn" data-name="${s}">Edit</button>
-      </div>
-    </div>
-  `).join('');
-
-  document.querySelectorAll('.preview-section-btn').forEach(b=>b.addEventListener('click', e=> openPreview('Section: '+e.currentTarget.dataset.name, renderSectionPreviewHtml(e.currentTarget.dataset.name))));
-  document.querySelectorAll('.edit-section-btn').forEach(b=>b.addEventListener('click', e=> openEditor(e.currentTarget.dataset.name)));
+  const container = $('sectionsList');
+  container.innerHTML = cmsData.sections.map(section => `
+    <div class="flex items-center justify-between rounded-lg border p-3">
+      <div><p class="font-semibold">${escapeHtml(section.label)}</p></div>
+      <label class="inline-flex items-center">
+        <input type="checkbox" class="section-toggle" data-key="${escapeHtml(section.key)}" ${section.isEnabled ? 'checked' : ''}>
+        <span class="ml-2 text-sm">Enabled</span>
+      </label>
+    </div>`).join('');
+  container.querySelectorAll('.section-toggle').forEach(toggle => {
+    toggle.onchange = async () => {
+      try {
+        await adminApi('/cms/sections/' + encodeURIComponent(toggle.dataset.key), {
+          method: 'PUT',
+          body: { isEnabled: toggle.checked }
+        });
+        showToast('Saved');
+      } catch (error) {
+        toggle.checked = !toggle.checked;
+        showToast(error.message, 'error');
+      }
+    };
+  });
 }
 
 function renderBanners() {
-  const container = document.getElementById('bannersList');
-  if (!container) return;
-  container.innerHTML = cmsData.banners.map(b=>`
-    <div class="flex items-center justify-between border p-3 rounded-lg">
-      <div class="flex items-center gap-3">
-        <div class="w-16 h-10 bg-slate-100 rounded"></div>
-        <div>
-          <p class="font-semibold">${b.title}</p>
-          <p class="text-xs text-slate-500">${b.location} • ${b.schedule}</p>
-        </div>
-      </div>
+  const container = $('bannersList');
+  container.innerHTML = cmsData.banners.length ? cmsData.banners.map(banner => `
+    <div class="flex items-center justify-between rounded-lg border p-3">
+      <div><p class="font-semibold">${escapeHtml(banner.title)}</p>
+        <p class="text-xs text-slate-500">${escapeHtml(banner.location)} • ${escapeHtml(banner.schedule)}</p></div>
       <div class="flex gap-2">
-        <span class="text-sm px-2 py-1 rounded bg-slate-50">${b.status}</span>
-        <button class="rounded-xl border px-3 py-1 edit-banner-btn" data-id="${b.id}">Edit</button>
-        <button class="rounded-xl border px-3 py-1 delete-banner-btn" data-id="${b.id}">Delete</button>
+        <span class="rounded bg-slate-50 px-2 py-1 text-sm">${escapeHtml(banner.status)}</span>
+        <button class="edit-banner-btn rounded-xl border px-3 py-1" data-id="${escapeHtml(banner.id)}">Edit</button>
+        <button class="delete-banner-btn rounded-xl border px-3 py-1" data-id="${escapeHtml(banner.id)}">Delete</button>
       </div>
-    </div>
-  `).join('');
-
-  document.querySelectorAll('.delete-banner-btn').forEach(b=>b.addEventListener('click', e=> { if(confirm('Delete banner?')) { cmsData.banners = cmsData.banners.filter(x=>x.id!==e.currentTarget.dataset.id); renderBanners(); showToast('Banner deleted','success'); }}));
+    </div>`).join('') : '<p class="p-4 text-sm text-slate-500">No banners.</p>';
+  container.querySelectorAll('.edit-banner-btn').forEach(button => {
+    button.onclick = () => openBannerForm(cmsData.banners.find(item => String(item.id) === button.dataset.id));
+  });
+  container.querySelectorAll('.delete-banner-btn').forEach(button => {
+    button.onclick = async () => {
+      if (!confirm('Delete this banner?')) return;
+      try {
+        await adminApi('/cms/banners/' + encodeURIComponent(button.dataset.id), { method: 'DELETE' });
+        await loadCms();
+        await initializeWebsiteCMSPage(true);
+      } catch (error) {
+        showToast(error.message, 'error');
+      }
+    };
+  });
 }
 
 function renderActivity() {
-  const container = document.getElementById('cmsActivity');
-  if (!container) return;
-  container.innerHTML = cmsData.activity.map(a=>`<div class="py-2 border-b text-sm text-slate-700">${a}</div>`).join('');
+  $('cmsActivity').innerHTML = cmsData.activity.map(item =>
+    `<div class="border-b py-2 text-sm text-slate-700">${escapeHtml(item)}</div>`
+  ).join('');
+}
+
+function openEditorById(id) {
+  const page = cmsData.pages.find(item => String(item.id) === String(id));
+  if (page) openEditor(page.name);
 }
 
 function openEditor(pageName) {
-  document.getElementById('cmsEditorDrawer').classList.remove('hidden');
-  document.getElementById('cmsEditorDrawer').classList.add('active');
-  document.getElementById('editorTitle').textContent = 'Edit: ' + pageName;
-  const page = cmsData.pages.find(p=>p.name===pageName);
-  if (!page) return;
-  document.getElementById('pageTitleInput').value = page.name;
-  document.getElementById('pageSlugInput').value = page.name.toLowerCase().replace(/\s+/g,'-');
-  document.getElementById('metaTitleInput').value = page.name + ' - MarketMix';
-  document.getElementById('metaDescriptionInput').value = 'Meta description for '+page.name;
-  document.getElementById('keywordsInput').value = 'marketmix,'+page.name.toLowerCase();
-  document.getElementById('pageStatusSelect').value = page.status;
-  document.getElementById('richContent').value = page.name + ' content (dummy).';
+  const page = cmsData.pages.find(item => item.name === pageName);
+  window.cmsId = page?.id || null;
+  $('cmsEditorDrawer').classList.remove('hidden');
+  $('cmsEditorDrawer').classList.add('active');
+  $('editorTitle').textContent = page ? `Edit: ${page.name}` : 'New page';
+  $('pageTitleInput').value = page?.raw.title || '';
+  $('pageSlugInput').value = page?.raw.slug || '';
+  $('metaTitleInput').value = page?.raw.metaTitle || '';
+  $('metaDescriptionInput').value = page?.raw.metaDescription || '';
+  $('keywordsInput').value = page?.raw.keywords || '';
+  $('pageStatusSelect').value = (page?.raw.status || 'draft').toLowerCase();
+  $('richContent').value = page?.raw.content || '';
 }
 
 function closeEditor() {
-  document.getElementById('cmsEditorDrawer').classList.add('hidden');
-  document.getElementById('cmsEditorDrawer').classList.remove('active');
+  $('cmsEditorDrawer').classList.add('hidden');
+  $('cmsEditorDrawer').classList.remove('active');
 }
 
-function wireCmsButtons() {
-  document.getElementById('refreshCmsBtn').addEventListener('click', ()=> { renderCmsSummaryCards(); renderPagesTable(); renderHomepageSections(); renderBanners(); renderActivity(); showToast('Refreshed','success'); });
-  document.getElementById('createPageBtn').addEventListener('click', ()=> openEditor('New Page'));
-  document.getElementById('publishChangesBtn').addEventListener('click', ()=> showToast('Published changes (UI-only)','success'));
-  document.getElementById('previewSiteBtn').addEventListener('click', ()=> openPreview('Website Preview', renderSitePreviewHtml()));
-  document.querySelectorAll('[data-close-drawer]').forEach(el=> el.addEventListener('click', closeEditor));
-  document.querySelectorAll('[data-close-preview]').forEach(el=> el.addEventListener('click', closePreview));
-  document.getElementById('saveDraftCms').addEventListener('click', ()=> showToast('Saved draft (UI-only)','success'));
-  document.getElementById('publishCms').addEventListener('click', ()=> showToast('Published (UI-only)','success'));
+async function savePage(status) {
+  const body = {
+    title: $('pageTitleInput').value,
+    slug: $('pageSlugInput').value,
+    content: $('richContent').value,
+    metaTitle: $('metaTitleInput').value,
+    metaDescription: $('metaDescriptionInput').value,
+    keywords: $('keywordsInput').value,
+    status
+  };
+  if (status === 'scheduled') {
+    const publishAt = prompt('Publish at (YYYY-MM-DD HH:mm):');
+    if (!publishAt) return;
+    const date = new Date(publishAt.replace(' ', 'T'));
+    if (Number.isNaN(date.getTime())) {
+      showToast('The publish date is invalid.', 'error');
+      return;
+    }
+    body.publishAt = date.toISOString();
+  }
+  try {
+    await adminApi(window.cmsId ? '/cms/pages/' + encodeURIComponent(window.cmsId) : '/cms/pages', {
+      method: window.cmsId ? 'PUT' : 'POST',
+      body
+    });
+    closeEditor();
+    await loadCms();
+    await initializeWebsiteCMSPage(true);
+  } catch (error) {
+    showToast(error.message, 'error');
+  }
 }
 
-function initializeWebsiteCMSPage() {
+function openBannerForm(banner) {
+  window.cmsBannerId = banner?.id || null;
+  const form = $('cmsBannerForm');
+  form.reset();
+  $('bannerFormTitle').textContent = banner ? 'Edit Banner' : 'Create Banner';
+  $('bannerTitleInput').value = banner?.raw.title || '';
+  $('bannerLocationInput').value = banner?.raw.location || '';
+  $('bannerStartsAtInput').value = banner?.raw.startsAt ? String(banner.raw.startsAt).slice(0, 16) : '';
+  $('bannerEndsAtInput').value = banner?.raw.endsAt ? String(banner.raw.endsAt).slice(0, 16) : '';
+  $('bannerStatusSelect').value = String(banner?.raw.status || 'draft').toLowerCase();
+  $('bannerImageInput').required = !banner;
+  form.classList.remove('hidden');
+}
+
+async function saveBanner(event) {
+  event.preventDefault();
+  const form = $('cmsBannerForm');
+  const body = new FormData(form);
+  body.delete('image');
+  for (const key of ['startsAt', 'endsAt']) {
+    const value = body.get(key);
+    if (value) {
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) {
+        showToast(`Invalid banner ${key === 'startsAt' ? 'start' : 'end'} date.`, 'error');
+        return;
+      }
+      body.set(key, date.toISOString());
+    }
+  }
+  const image = $('bannerImageInput').files[0];
+  if (image) body.append('image', image);
+  try {
+    await adminApi(window.cmsBannerId ? '/cms/banners/' + encodeURIComponent(window.cmsBannerId) : '/cms/banners', {
+      method: window.cmsBannerId ? 'PUT' : 'POST',
+      body
+    });
+    form.classList.add('hidden');
+    await loadCms();
+    await initializeWebsiteCMSPage(true);
+  } catch (error) {
+    showToast(error.message, 'error');
+  }
+}
+
+function renderPagePreviewHtml(pageName) {
+  const page = cmsData.pages.find(item => item.name === pageName);
+  if (!page) return '';
+  return `<div class="space-y-4">
+    <p class="text-sm text-slate-500">${escapeHtml(page.category || '')} • ${escapeHtml(page.status)} • Updated ${escapeHtml(page.updated)}</p>
+    <h4 class="text-xl font-semibold text-slate-900">${escapeHtml(page.name)}</h4>
+    <pre class="whitespace-pre-wrap text-sm text-slate-700">${escapeHtml(page.raw.content || '')}</pre>
+  </div>`;
+}
+
+function renderSitePreviewHtml() {
+  const links = cmsData.pages.map(page => `
+    <li class="rounded border px-3 py-2">
+      <button class="text-blue-600" data-preview-page="${escapeHtml(page.id)}">${escapeHtml(page.name)} — ${escapeHtml(page.category || '')}</button>
+    </li>`).join('');
+  return `<div class="space-y-3"><p class="text-sm text-slate-500">Choose a page to preview.</p><ul class="space-y-2">${links}</ul></div>`;
+}
+
+function openPreview(title, html) {
+  $('previewTitle').textContent = title;
+  $('cmsPreviewContent').innerHTML = html;
+  $('cmsPreviewDrawer').classList.remove('hidden');
+  $('cmsPreviewContent').querySelectorAll('[data-preview-page]').forEach(button => {
+    button.onclick = () => {
+      const page = cmsData.pages.find(item => String(item.id) === button.dataset.previewPage);
+      if (page) openPreview(`Page: ${page.name}`, renderPagePreviewHtml(page.name));
+    };
+  });
+}
+
+function closePreview() {
+  $('cmsPreviewDrawer').classList.add('hidden');
+}
+
+async function initializeWebsiteCMSPage(skipLoad) {
+  if (!skipLoad) {
+    try {
+      await loadCms();
+    } catch (error) {
+      showToast(error.message, 'error');
+      return;
+    }
+  }
   renderCmsSummaryCards();
   renderPagesTable();
   renderHomepageSections();
   renderBanners();
   renderActivity();
-  wireCmsButtons();
-  document.getElementById('overviewTotalPages') && (document.getElementById('overviewTotalPages').textContent = String(cmsData.pages.length));
-}
+  $('overviewTotalPages').textContent = String(cmsData.pages.length);
+  $('overviewPublishedToday').textContent = cmsData.summary.publishedToday ?? '—';
+  $('overviewScheduled').textContent = cmsData.summary.scheduled ?? '—';
+  $('overviewHomepageVersion').textContent = cmsData.summary.homepageVersion ?? '—';
+  $('overviewPromos').textContent = cmsData.summary.activePromotions ?? '—';
+  $('overviewSeo').textContent = cmsData.summary.seoHealth ?? '—';
 
-/* Preview drawer helpers */
-function renderPagePreviewHtml(pageName){
-  const page = cmsData.pages.find(p=>p.name===pageName) || {name: pageName, category:'', status:'', updated:'', by:'', visibility:''};
-  return `
-    <div class="space-y-4">
-      <p class="text-sm text-slate-500">${page.category} • ${page.status} • Updated ${page.updated}</p>
-      <h4 class="text-xl font-semibold text-slate-900">${page.name}</h4>
-      <div class="prose text-slate-700">${page.name} content preview (UI-only).</div>
-    </div>
-  `;
-}
-
-function renderSectionPreviewHtml(name){
-  return `
-    <div class="space-y-4">
-      <h4 class="text-xl font-semibold text-slate-900">${name}</h4>
-      <p class="text-sm text-slate-700">This is a live preview of the ${name} section. Content is UI-only and for mockup purposes.</p>
-      <div class="w-full h-40 bg-slate-100 rounded-lg"></div>
-    </div>
-  `;
-}
-
-function renderSitePreviewHtml(){
-  return `
-    <div class="space-y-4">
-      <h4 class="text-xl font-semibold text-slate-900">Website Preview</h4>
-      <p class="text-sm text-slate-700">Quick site preview (UI-only). Click a page to view details.</p>
-      <ul class="mt-3 space-y-2">
-        ${cmsData.pages.map(p=>`<li class="py-2 border rounded px-3"><a href="#" data-preview-page="${p.name}">${p.name} — ${p.category}</a></li>`).join('')}
-      </ul>
-    </div>
-  `;
-}
-
-function openPreview(title, html){
-  const drawer = document.getElementById('cmsPreviewDrawer');
-  if(!drawer) return;
-  document.getElementById('previewTitle').textContent = title;
-  document.getElementById('cmsPreviewContent').innerHTML = html;
-  drawer.classList.remove('hidden');
-  // attach click handlers for links inside preview (e.g., page links)
-  document.querySelectorAll('#cmsPreviewContent [data-preview-page]').forEach(a=> a.addEventListener('click', e=>{ e.preventDefault(); const name = e.currentTarget.dataset.previewPage; document.getElementById('previewTitle').textContent = 'Page: '+name; document.getElementById('cmsPreviewContent').innerHTML = renderPagePreviewHtml(name); }));
-}
-
-function closePreview(){
-  const drawer = document.getElementById('cmsPreviewDrawer');
-  if(!drawer) return;
-  drawer.classList.add('hidden');
+  $('refreshCmsBtn').onclick = () => initializeWebsiteCMSPage();
+  $('createPageBtn').onclick = () => openEditor('');
+  $('previewSiteBtn').onclick = () => openPreview('Website Preview', renderSitePreviewHtml());
+  $('saveDraftCms').onclick = () => savePage('draft');
+  $('publishCms').onclick = () => savePage('published');
+  $('scheduleCms').onclick = () => savePage('scheduled');
+  $('previewCms').onclick = () => openPreview('Page Preview', `<pre class="whitespace-pre-wrap">${escapeHtml($('richContent').value)}</pre>`);
+  $('createBannerBtn').onclick = () => openBannerForm(null);
+  $('closeBannerForm').onclick = () => $('cmsBannerForm').classList.add('hidden');
+  $('cmsBannerForm').onsubmit = saveBanner;
+  $('cmsEditorForm').onsubmit = event => event.preventDefault();
+  document.querySelectorAll('[data-close-drawer]').forEach(element => { element.onclick = closeEditor; });
+  document.querySelectorAll('[data-close-preview]').forEach(element => { element.onclick = closePreview; });
 }
 
 window.initializeWebsiteCMSPage = initializeWebsiteCMSPage;

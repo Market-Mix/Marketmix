@@ -16,190 +16,41 @@ const withdrawalsState = {
   selectedWithdrawal: null
 };
 
-const withdrawalsData = [
-  {
-    id: 'WD-20314',
-    seller: 'Fashion Pro',
-    store: 'Fashion Pro',
-    bank: 'Zenith Bank',
-    accountName: 'Emeka David',
-    amount: 145000,
+const ST = { pending: 'Pending', processing: 'Processing', success: 'Completed', failed: 'Rejected' };
+let withdrawalsData = [];
+let wSummary = {};
+let initializedRoot = null;
+
+async function loadWithdrawals() {
+  const [d, s] = await Promise.all([adminApi('/withdrawals?limit=100'), adminApi('/withdrawals/summary')]);
+  wSummary = s;
+  withdrawalsData = d.withdrawals.map(w => ({
+    id: w.id,
+    seller: w.email,
+    store: w.business_name || w.email,
+    bank: w.bank_name,
+    accountName: w.bank_account_name,
+    amount: +w.amount,
     currency: 'NGN',
-    requestedDate: '2026-07-28',
-    processingDate: '2026-08-01',
-    status: 'Pending',
-    priority: 'High',
+    requestedDate: w.created_at,
+    processingDate: w.scheduled_for || w.created_at,
+    status: ST[w.status] || w.status,
+    priority: +w.amount >= 500000 ? 'High' : 'Medium',
     paymentMethod: 'Bank Transfer',
     country: 'Nigeria',
-    walletBalance: 415200,
-    marketplaceFees: 7250,
-    netAmount: 137750,
-    rating: 4.8,
+    marketplaceFees: 0,
+    netAmount: +w.amount,
+    walletBalance: 0,
+    rating: '—',
     bankVerification: 'Verified',
-    identityVerification: 'Completed',
-    notes: 'Waiting for account confirmation before approving payout.',
-    approvals: { requested: '2026-07-28', reviewed: '2026-07-29', approved: '', paid: '', rejected: '' },
-    attachments: ['bank-statement.pdf', 'seller-id.png'],
-    previousWithdrawals: ['WD-20110 • ₦120,000 • Completed', 'WD-20256 • ₦85,000 • Completed'],
-    recentOrders: ['ORD-8122 • ₦58,700 • Delivered', 'ORD-8149 • ₦42,300 • Shipped']
-  },
-  {
-    id: 'WD-20315',
-    seller: 'TechHub',
-    store: 'TechHub',
-    bank: 'Access Bank',
-    accountName: 'Mike Johnson',
-    amount: 278500,
-    currency: 'NGN',
-    requestedDate: '2026-07-27',
-    processingDate: '2026-07-30',
-    status: 'Under Review',
-    priority: 'Medium',
-    paymentMethod: 'Bank Transfer',
-    country: 'Nigeria',
-    walletBalance: 842000,
-    marketplaceFees: 13925,
-    netAmount: 264575,
-    rating: 4.9,
-    bankVerification: 'Pending',
-    identityVerification: 'Completed',
-    notes: 'Additional KYC documents have been requested for this seller.',
-    approvals: { requested: '2026-07-27', reviewed: '2026-07-28', approved: '', paid: '', rejected: '' },
-    attachments: ['kyc-documents.pdf'],
-    previousWithdrawals: ['WD-20289 • ₦195,000 • Completed', 'WD-20290 • ₦104,500 • Completed'],
-    recentOrders: ['ORD-8108 • ₦89,000 • Delivered', 'ORD-8121 • ₦76,400 • Delivered']
-  },
-  {
-    id: 'WD-20316',
-    seller: 'Home Craft',
-    store: 'Home Craft',
-    bank: 'GTBank',
-    accountName: 'Nneka Okoro',
-    amount: 68000,
-    currency: 'NGN',
-    requestedDate: '2026-07-25',
-    processingDate: '2026-07-27',
-    status: 'Approved',
-    priority: 'Low',
-    paymentMethod: 'Wallet',
-    country: 'Nigeria',
-    walletBalance: 56000,
-    marketplaceFees: 3400,
-    netAmount: 64600,
-    rating: 4.5,
-    bankVerification: 'Verified',
-    identityVerification: 'Verified',
-    notes: 'Ready for payout after bank fund clearance.',
-    approvals: { requested: '2026-07-25', reviewed: '2026-07-26', approved: '2026-07-26', paid: '' },
-    attachments: ['payment-approval.pdf'],
-    previousWithdrawals: ['WD-20199 • ₦74,000 • Completed', 'WD-20222 • ₦62,500 • Completed'],
-    recentOrders: ['ORD-8098 • ₦41,250 • Delivered', 'ORD-8102 • ₦29,300 • Delivered']
-  },
-  {
-    id: 'WD-20317',
-    seller: 'Bright Cart',
-    store: 'Bright Cart',
-    bank: 'First Bank',
-    accountName: 'Aisha Yusuf',
-    amount: 420000,
-    currency: 'NGN',
-    requestedDate: '2026-07-24',
-    processingDate: '2026-07-26',
-    status: 'Processing',
-    priority: 'High',
-    paymentMethod: 'Card',
-    country: 'Nigeria',
-    walletBalance: 315000,
-    marketplaceFees: 21000,
-    netAmount: 399000,
-    rating: 4.7,
-    bankVerification: 'Verified',
-    identityVerification: 'Verified',
-    notes: 'Funds are being authorised and transferred to the seller account.',
-    approvals: { requested: '2026-07-24', reviewed: '2026-07-24', approved: '2026-07-25', paid: '' },
-    attachments: ['transfer-receipt.pdf'],
-    previousWithdrawals: ['WD-20205 • ₦297,000 • Completed', 'WD-20240 • ₦185,000 • Completed'],
-    recentOrders: ['ORD-8115 • ₦124,500 • Delivered', 'ORD-8130 • ₦59,200 • Shipped']
-  },
-  {
-    id: 'WD-20318',
-    seller: 'Green Gadget',
-    store: 'Green Gadget',
-    bank: 'Zenith Bank',
-    accountName: 'Tolani Adebayo',
-    amount: 95000,
-    currency: 'NGN',
-    requestedDate: '2026-07-22',
-    processingDate: '2026-07-24',
-    status: 'Completed',
-    priority: 'Medium',
-    paymentMethod: 'Bank Transfer',
-    country: 'Nigeria',
-    walletBalance: 102000,
-    marketplaceFees: 4750,
-    netAmount: 90250,
-    rating: 4.6,
-    bankVerification: 'Verified',
-    identityVerification: 'Verified',
-    notes: 'Withdrawal completed successfully and paid out to seller.',
-    approvals: { requested: '2026-07-22', reviewed: '2026-07-22', approved: '2026-07-23', paid: '2026-07-24' },
-    attachments: ['payout-confirmation.pdf'],
-    previousWithdrawals: ['WD-20210 • ₦78,500 • Completed', 'WD-20230 • ₦88,000 • Completed'],
-    recentOrders: ['ORD-8077 • ₦34,900 • Delivered', 'ORD-8089 • ₦46,200 • Delivered']
-  },
-  {
-    id: 'WD-20319',
-    seller: 'Market Moments',
-    store: 'Market Moments',
-    bank: 'GTBank',
-    accountName: 'Tunde Akin',
-    amount: 78000,
-    currency: 'NGN',
-    requestedDate: '2026-07-21',
-    processingDate: '2026-07-23',
-    status: 'Rejected',
-    priority: 'High',
-    paymentMethod: 'Bank Transfer',
-    country: 'Nigeria',
-    walletBalance: 65000,
-    marketplaceFees: 3900,
-    netAmount: 74100,
-    rating: 4.4,
-    bankVerification: 'Pending',
-    identityVerification: 'Verified',
-    notes: 'Request rejected due to invalid bank account number.',
-    approvals: { requested: '2026-07-21', reviewed: '2026-07-22', approved: '', paid: '', rejected: '2026-07-22' },
-    attachments: ['bank-error-report.pdf'],
-    previousWithdrawals: ['WD-20218 • ₦63,000 • Completed', 'WD-20260 • ₦69,800 • Completed'],
-    recentOrders: ['ORD-8051 • ₦27,500 • Delivered', 'ORD-8055 • ₦31,700 • Delivered']
-  },
-  {
-    id: 'WD-20320',
-    seller: 'Glam Hub',
-    store: 'Glam Hub',
-    bank: 'Access Bank',
-    accountName: 'Funke Ade',
-    amount: 123500,
-    currency: 'NGN',
-    requestedDate: '2026-07-20',
-    processingDate: '2026-07-21',
-    status: 'Cancelled',
-    priority: 'Low',
-    paymentMethod: 'Wallet',
-    country: 'Nigeria',
-    walletBalance: 92000,
-    marketplaceFees: 6175,
-    netAmount: 117325,
-    rating: 4.3,
-    bankVerification: 'Verified',
-    identityVerification: 'Verified',
-    notes: 'Seller cancelled the withdrawal request before processing.',
-    approvals: { requested: '2026-07-20', reviewed: '2026-07-20', approved: '', paid: '', rejected: '' },
-    attachments: ['cancellation-note.pdf'],
-    previousWithdrawals: ['WD-20235 • ₦101,000 • Completed', 'WD-20270 • ₦88,500 • Completed'],
-    recentOrders: ['ORD-8033 • ₦53,400 • Delivered', 'ORD-8040 • ₦21,700 • Delivered']
-  }
-];
+    identityVerification: '—',
+    notes: w.failure_reason || w.reference || '—',
+    approvals: { requested: w.created_at, reviewed: '', approved: w.admin_approved ? 'Yes' : '', paid: w.processed_at || '', rejected: w.status === 'failed' ? (w.processed_at || '') : '' },
+    attachments: [],
+    previousWithdrawals: [],
+    recentOrders: []
+  }));
+}
 
 function formatCurrency(value, currency = 'NGN') {
   if (currency === 'NGN') {
@@ -219,7 +70,7 @@ function getStatusBadge(status) {
     rejected: 'status-rejected',
     cancelled: 'status-cancelled'
   };
-  return `<span class="status-pill ${classes[normalized] || 'status-pending'}">${status}</span>`;
+  return `<span class="status-pill ${classes[normalized] || 'status-pending'}">${escapeHtml(status)}</span>`;
 }
 
 function getRowActions(withdrawal) {
@@ -228,12 +79,12 @@ function getRowActions(withdrawal) {
 
 function renderSummaryCards() {
   const cards = [
-    { title: 'Wallet Balance', value: formatCurrency(24580450), badge: '+8.4%', icon: 'fa-wallet', color: 'from-sky-500 to-blue-600' },
-    { title: 'Pending Withdrawals', value: '18', badge: 'Awaiting Approval', icon: 'fa-clock', color: 'from-orange-500 to-amber-600' },
-    { title: 'Approved Today', value: '12', badge: '', icon: 'fa-check-circle', color: 'from-emerald-500 to-emerald-600' },
-    { title: 'Completed Payouts', value: formatCurrency(8450000), badge: '', icon: 'fa-money-bill-wave', color: 'from-emerald-500 to-teal-600' },
-    { title: 'Rejected Requests', value: '6', badge: '', icon: 'fa-xmark-circle', color: 'from-rose-500 to-red-600' },
-    { title: 'Average Processing Time', value: '1.8 Days', badge: '', icon: 'fa-chart-line', color: 'from-violet-500 to-purple-600' }
+    { title: 'Wallet Balance', value: formatCurrency(wSummary.walletBalance || 0), badge: '', icon: 'fa-wallet', color: 'from-sky-500 to-blue-600' },
+    { title: 'Pending Withdrawals', value: String(wSummary.pending || 0), badge: 'Awaiting Approval', icon: 'fa-clock', color: 'from-orange-500 to-amber-600' },
+    { title: 'Approved Today', value: String(wSummary.approvedToday || 0), badge: '', icon: 'fa-check-circle', color: 'from-emerald-500 to-emerald-600' },
+    { title: 'Completed Payouts', value: formatCurrency(wSummary.completed || 0), badge: '', icon: 'fa-money-bill-wave', color: 'from-emerald-500 to-teal-600' },
+    { title: 'Rejected Requests', value: String(wSummary.rejected || 0), badge: '', icon: 'fa-xmark-circle', color: 'from-rose-500 to-red-600' },
+    { title: 'Average Processing Time', value: `${wSummary.averageProcessingTime || 0} Days`, badge: '', icon: 'fa-chart-line', color: 'from-violet-500 to-purple-600' }
   ];
 
   const container = document.getElementById('summaryCards');
@@ -323,20 +174,20 @@ function renderWithdrawalsTable() {
     const actions = getRowActions(withdrawal);
     return `
       <tr class="table-row bg-white hover:bg-slate-50">
-        <td class="px-4 py-3 text-sm text-slate-600"><input type="checkbox" class="row-checkbox h-4 w-4 text-blue-600" data-id="${withdrawal.id}" ${withdrawalsState.selectedIds.has(withdrawal.id) ? 'checked' : ''} /></td>
-        <td class="px-4 py-3 text-sm font-medium text-slate-900">${withdrawal.id}</td>
-        <td class="px-4 py-3 text-sm text-slate-600">${withdrawal.seller}</td>
-        <td class="px-4 py-3 text-sm text-slate-600">${withdrawal.store}</td>
-        <td class="px-4 py-3 text-sm text-slate-600">${withdrawal.bank}</td>
-        <td class="px-4 py-3 text-sm text-slate-600">${withdrawal.accountName}</td>
+        <td class="px-4 py-3 text-sm text-slate-600"><input type="checkbox" class="row-checkbox h-4 w-4 text-blue-600" data-id="${escapeHtml(withdrawal.id)}" ${withdrawalsState.selectedIds.has(withdrawal.id) ? 'checked' : ''} /></td>
+        <td class="px-4 py-3 text-sm font-medium text-slate-900">${escapeHtml(withdrawal.id)}</td>
+        <td class="px-4 py-3 text-sm text-slate-600">${escapeHtml(withdrawal.seller)}</td>
+        <td class="px-4 py-3 text-sm text-slate-600">${escapeHtml(withdrawal.store)}</td>
+        <td class="px-4 py-3 text-sm text-slate-600">${escapeHtml(withdrawal.bank)}</td>
+        <td class="px-4 py-3 text-sm text-slate-600">${escapeHtml(withdrawal.accountName)}</td>
         <td class="px-4 py-3 text-sm font-semibold text-slate-900">${formatCurrency(withdrawal.amount, withdrawal.currency)}</td>
-        <td class="px-4 py-3 text-sm text-slate-600">${withdrawal.currency}</td>
+        <td class="px-4 py-3 text-sm text-slate-600">${escapeHtml(withdrawal.currency)}</td>
         <td class="px-4 py-3 text-sm text-slate-600">${new Date(withdrawal.requestedDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</td>
         <td class="px-4 py-3 text-sm text-slate-600">${new Date(withdrawal.processingDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</td>
         <td class="px-4 py-3 text-sm">${getStatusBadge(withdrawal.status)}</td>
-        <td class="px-4 py-3 text-sm text-slate-600">${withdrawal.priority}</td>
+        <td class="px-4 py-3 text-sm text-slate-600">${escapeHtml(withdrawal.priority)}</td>
         <td class="px-4 py-3 text-sm">
-          ${actions.map((action) => `<button type="button" class="action-button inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-[13px] font-medium text-slate-700 transition hover:bg-slate-50" onclick="openWithdrawalDrawer('${withdrawal.id}')"><i class="fas ${action.icon}"></i>${action.label}</button>`).join('')}
+          ${actions.map((action) => `<button type="button" class="action-button inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-[13px] font-medium text-slate-700 transition hover:bg-slate-50" data-id="${escapeHtml(withdrawal.id)}" data-action="${escapeHtml(action.action)}"><i class="fas ${escapeHtml(action.icon)}"></i>${escapeHtml(action.label)}</button>`).join('')}
         </td>
       </tr>
     `;
@@ -459,14 +310,14 @@ function openWithdrawalDrawer(withdrawalId) {
   if (sellerInfoEl) sellerInfoEl.innerHTML = `
     <div class="rounded-2xl bg-white p-3 shadow-sm">
       <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Seller</p>
-      <p class="mt-2 font-semibold text-slate-900">${withdrawal.seller}</p>
-      <p class="text-sm text-slate-600">${withdrawal.store}</p>
-      <p class="text-sm text-slate-600">Rating • ${withdrawal.rating} / 5.0</p>
+      <p class="mt-2 font-semibold text-slate-900">${escapeHtml(withdrawal.seller)}</p>
+      <p class="text-sm text-slate-600">${escapeHtml(withdrawal.store)}</p>
+      <p class="text-sm text-slate-600">Rating • ${escapeHtml(withdrawal.rating)} / 5.0</p>
     </div>
     <div class="rounded-2xl bg-white p-3 shadow-sm">
       <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Store</p>
-      <p class="mt-2 font-semibold text-slate-900">${withdrawal.store}</p>
-      <p class="text-sm text-slate-600">${withdrawal.country}</p>
+      <p class="mt-2 font-semibold text-slate-900">${escapeHtml(withdrawal.store)}</p>
+      <p class="text-sm text-slate-600">${escapeHtml(withdrawal.country)}</p>
     </div>
   `;
   else console.warn('openWithdrawalDrawer: #drawerSellerInfo not found');
@@ -475,9 +326,9 @@ function openWithdrawalDrawer(withdrawalId) {
   if (bankInfoEl) bankInfoEl.innerHTML = `
     <div class="rounded-2xl bg-white p-3 shadow-sm">
       <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Bank</p>
-      <p class="mt-2 font-semibold text-slate-900">${withdrawal.bank}</p>
-      <p class="text-sm text-slate-600">${withdrawal.accountName}</p>
-      <p class="text-sm text-slate-600">${withdrawal.paymentMethod}</p>
+      <p class="mt-2 font-semibold text-slate-900">${escapeHtml(withdrawal.bank)}</p>
+      <p class="text-sm text-slate-600">${escapeHtml(withdrawal.accountName)}</p>
+      <p class="text-sm text-slate-600">${escapeHtml(withdrawal.paymentMethod)}</p>
     </div>
   `;
   else console.warn('openWithdrawalDrawer: #drawerBankInfo not found');
@@ -486,11 +337,11 @@ function openWithdrawalDrawer(withdrawalId) {
   if (verificationEl) verificationEl.innerHTML = `
     <div class="rounded-2xl bg-white p-3 shadow-sm">
       <p class="text-sm font-semibold text-slate-900">Identity Verification</p>
-      <p class="mt-2 text-sm text-slate-600">${withdrawal.identityVerification}</p>
+      <p class="mt-2 text-sm text-slate-600">${escapeHtml(withdrawal.identityVerification)}</p>
     </div>
     <div class="rounded-2xl bg-white p-3 shadow-sm">
       <p class="text-sm font-semibold text-slate-900">Bank Verification</p>
-      <p class="mt-2 text-sm text-slate-600">${withdrawal.bankVerification}</p>
+      <p class="mt-2 text-sm text-slate-600">${escapeHtml(withdrawal.bankVerification)}</p>
     </div>
   `;
   else console.warn('openWithdrawalDrawer: #drawerVerification not found');
@@ -516,29 +367,29 @@ function openWithdrawalDrawer(withdrawalId) {
   if (timelineEl) timelineEl.innerHTML = `
     <div class="rounded-2xl bg-white p-3 shadow-sm">
       <p class="text-sm font-semibold text-slate-900">Requested</p>
-      <p class="mt-2 text-sm text-slate-600">${withdrawal.approvals.requested}</p>
+      <p class="mt-2 text-sm text-slate-600">${escapeHtml(withdrawal.approvals.requested)}</p>
     </div>
     <div class="rounded-2xl bg-white p-3 shadow-sm">
       <p class="text-sm font-semibold text-slate-900">Reviewed</p>
-      <p class="mt-2 text-sm text-slate-600">${withdrawal.approvals.reviewed}</p>
+      <p class="mt-2 text-sm text-slate-600">${escapeHtml(withdrawal.approvals.reviewed)}</p>
     </div>
     <div class="rounded-2xl bg-white p-3 shadow-sm">
       <p class="text-sm font-semibold text-slate-900">Approved</p>
-      <p class="mt-2 text-sm text-slate-600">${withdrawal.approvals.approved || 'Pending'}</p>
+      <p class="mt-2 text-sm text-slate-600">${escapeHtml(withdrawal.approvals.approved || 'Pending')}</p>
     </div>
     <div class="rounded-2xl bg-white p-3 shadow-sm">
       <p class="text-sm font-semibold text-slate-900">Paid</p>
-      <p class="mt-2 text-sm text-slate-600">${withdrawal.approvals.paid || 'Pending'}</p>
+      <p class="mt-2 text-sm text-slate-600">${escapeHtml(withdrawal.approvals.paid || 'Pending')}</p>
     </div>
     <div class="rounded-2xl bg-white p-3 shadow-sm">
       <p class="text-sm font-semibold text-slate-900">Rejected</p>
-      <p class="mt-2 text-sm text-slate-600">${withdrawal.approvals.rejected || 'None'}</p>
+      <p class="mt-2 text-sm text-slate-600">${escapeHtml(withdrawal.approvals.rejected || 'None')}</p>
     </div>
   `;
   else console.warn('openWithdrawalDrawer: #drawerTimeline not found');
 
   const notesEl = document.getElementById('drawerNotes');
-  if (notesEl) notesEl.textContent = withdrawal.notes;
+  if (notesEl) notesEl.textContent = withdrawal.notes || '—';
   else console.warn('openWithdrawalDrawer: #drawerNotes not found');
 
   const attachmentsEl = document.getElementById('drawerAttachments');
@@ -547,7 +398,7 @@ function openWithdrawalDrawer(withdrawalId) {
       <div class="flex items-center gap-3">
         <i class="fas fa-paperclip text-slate-500"></i>
         <div>
-          <p class="text-sm font-semibold text-slate-900">${attachment}</p>
+          <p class="text-sm font-semibold text-slate-900">${escapeHtml(attachment)}</p>
           <p class="text-xs text-slate-500">Download file</p>
         </div>
       </div>
@@ -576,9 +427,6 @@ function handleRowAction(withdrawalId, action) {
     case 'reject':
       showToast(`Withdrawal ${withdrawalId} rejected`);
       break;
-    case 'hold':
-      showToast(`Withdrawal ${withdrawalId} placed on hold`);
-      break;
     case 'processing':
       showToast(`Withdrawal ${withdrawalId} marked processing`);
       break;
@@ -598,6 +446,30 @@ function handleBulkAction(action) {
     return;
   }
   showToast(`${action} ${selected.length} selected withdrawal${selected.length > 1 ? 's' : ''}`);
+}
+
+async function act(id, action, body) {
+  try {
+    await adminApi(`/withdrawals/${id}/${action}`, { method: 'POST', body });
+    showToast('Done');
+    await loadWithdrawals();
+    renderSummaryCards();
+    renderWithdrawalsTable();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function approveSelected() {
+  const ids = Array.from(withdrawalsState.selectedIds);
+  if (!ids.length) return showToast('No rows selected', 'error');
+  const results = await Promise.allSettled(ids.map(id => adminApi(`/withdrawals/${id}/approve`, { method: 'POST', body: {} })));
+  const failures = results.filter(result => result.status === 'rejected');
+  if (failures.length) showToast(`${failures.length} of ${ids.length} withdrawals could not be approved`, 'error');
+  else showToast(`${ids.length} withdrawal${ids.length === 1 ? '' : 's'} approved`);
+  try {
+    await loadWithdrawals();
+    renderSummaryCards();
+    renderWithdrawalsTable();
+  } catch (e) { showToast(e.message, 'error'); }
 }
 
 function renderSkeletons() {
@@ -713,13 +585,13 @@ function attachEvents() {
   document.getElementById('resetFiltersBtn').addEventListener('click', resetFilters);
   document.getElementById('refreshDataBtn').addEventListener('click', () => {
     renderSkeletons();
-    setTimeout(() => {
+    loadWithdrawals().then(() => {
       renderSummaryCards();
       renderWithdrawalsTable();
       renderFinanceSummary();
       renderRiskMonitoring();
       renderActivityTimeline();
-    }, 700);
+    }).catch(e => showToast(e.message, 'error'));
   });
 
   document.getElementById('exportBtn').addEventListener('click', () => {
@@ -734,8 +606,8 @@ function attachEvents() {
     link.click();
   });
 
-  document.getElementById('bulkApproveBtn').addEventListener('click', () => handleBulkAction('Approving'));
-  document.getElementById('approveSelectedBtn').addEventListener('click', () => handleBulkAction('Approving'));
+  document.getElementById('bulkApproveBtn').addEventListener('click', approveSelected);
+  document.getElementById('approveSelectedBtn').addEventListener('click', approveSelected);
   document.getElementById('rejectSelectedBtn').addEventListener('click', () => handleBulkAction('Rejecting'));
   document.getElementById('exportSelectedBtn').addEventListener('click', () => handleBulkAction('Exporting'));
   document.getElementById('markProcessingBtn').addEventListener('click', () => handleBulkAction('Processing'));
@@ -785,12 +657,10 @@ function attachEvents() {
 
   const drawerApproveBtn = document.getElementById('drawerApproveBtn');
   const drawerRejectBtn = document.getElementById('drawerRejectBtn');
-  const drawerHoldBtn = document.getElementById('drawerHoldBtn');
-
   if (drawerApproveBtn) {
     drawerApproveBtn.addEventListener('click', () => {
       if (!withdrawalsState.selectedWithdrawal) return;
-      showToast(`Withdrawal ${withdrawalsState.selectedWithdrawal.id} approved`);
+      act(withdrawalsState.selectedWithdrawal.id, 'approve', { notes: 'Approved' });
       closeWithdrawalDrawer();
     });
   }
@@ -798,16 +668,11 @@ function attachEvents() {
   if (drawerRejectBtn) {
     drawerRejectBtn.addEventListener('click', () => {
       if (!withdrawalsState.selectedWithdrawal) return;
-      showToast(`Withdrawal ${withdrawalsState.selectedWithdrawal.id} rejected`);
-      closeWithdrawalDrawer();
-    });
-  }
-
-  if (drawerHoldBtn) {
-    drawerHoldBtn.addEventListener('click', () => {
-      if (!withdrawalsState.selectedWithdrawal) return;
-      showToast(`Withdrawal ${withdrawalsState.selectedWithdrawal.id} placed on hold`);
-      closeWithdrawalDrawer();
+      const reason = prompt('Rejection reason:');
+      if (reason) {
+        act(withdrawalsState.selectedWithdrawal.id, 'reject', { reason });
+        closeWithdrawalDrawer();
+      }
     });
   }
 }
@@ -820,26 +685,18 @@ function initializeWithdrawalsPage() {
     return;
   }
 
-  if (!window.__withdrawalsInitialized) {
-    window.__withdrawalsInitialized = true;
-    renderSkeletons();
-    setTimeout(() => {
+  const root = document.getElementById('summaryCards');
+  if (initializedRoot === root) return;
+  initializedRoot = root;
+  renderSkeletons();
+  attachEvents();
+  loadWithdrawals().then(() => {
       renderSummaryCards();
       renderWithdrawalsTable();
       renderFinanceSummary();
       renderRiskMonitoring();
       renderActivityTimeline();
-      attachEvents();
-    }, 800);
-    return;
-  }
-
-  renderSummaryCards();
-  renderWithdrawalsTable();
-  renderFinanceSummary();
-  renderRiskMonitoring();
-  renderActivityTimeline();
-  attachEvents();
+    }).catch(e => showToast(e.message, 'error'));
 }
 
 if (document.readyState === 'loading') {

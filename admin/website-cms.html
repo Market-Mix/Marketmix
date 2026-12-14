@@ -20,7 +20,6 @@
         <button id="refreshCmsBtn" class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm">Refresh</button>
         <button id="previewSiteBtn" class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm">Preview Website</button>
         <button id="createPageBtn" class="rounded-xl bg-blue-600 px-4 py-2.5 text-sm text-white">Create New Page</button>
-        <button id="publishChangesBtn" class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm">Publish Changes</button>
       </div>
     </div>
 
@@ -56,8 +55,28 @@
         </div>
 
         <div id="bannerManagement" class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <h3 class="text-lg font-semibold">Banner Management</h3>
+          <div class="flex items-center justify-between gap-3">
+            <h3 class="text-lg font-semibold">Banner Management</h3>
+            <button id="createBannerBtn" class="rounded-xl bg-blue-600 px-4 py-2 text-sm text-white">Create Banner</button>
+          </div>
           <div id="bannersList" class="mt-4 space-y-3"></div>
+          <form id="cmsBannerForm" enctype="multipart/form-data" class="mt-4 hidden space-y-3 rounded-xl border bg-slate-50 p-4">
+            <h4 id="bannerFormTitle" class="font-semibold">Create Banner</h4>
+            <input id="bannerTitleInput" name="title" required class="w-full rounded-lg border px-3 py-2" placeholder="Banner title">
+            <input id="bannerLocationInput" name="location" required class="w-full rounded-lg border px-3 py-2" placeholder="Location">
+            <div class="grid gap-3 sm:grid-cols-2">
+              <label class="text-sm">Starts at<input id="bannerStartsAtInput" name="startsAt" type="datetime-local" class="mt-1 w-full rounded-lg border px-3 py-2"></label>
+              <label class="text-sm">Ends at<input id="bannerEndsAtInput" name="endsAt" type="datetime-local" class="mt-1 w-full rounded-lg border px-3 py-2"></label>
+            </div>
+            <select id="bannerStatusSelect" name="status" class="w-full rounded-lg border px-3 py-2">
+              <option value="draft">Draft</option><option value="scheduled">Scheduled</option><option value="active">Active</option>
+            </select>
+            <input id="bannerImageInput" name="image" type="file" accept="image/*" class="w-full rounded-lg border px-3 py-2">
+            <div class="flex justify-end gap-2">
+              <button id="closeBannerForm" type="button" class="rounded-lg border px-4 py-2">Cancel</button>
+              <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 text-white">Save Banner</button>
+            </div>
+          </form>
         </div>
       </div>
 
@@ -66,11 +85,11 @@
           <h4 class="text-sm font-semibold text-slate-900">Website Overview</h4>
           <div class="mt-3 text-sm text-slate-700">
             <div>Total Pages: <strong id="overviewTotalPages">0</strong></div>
-            <div>Published Today: <strong id="overviewPublishedToday">0</strong></div>
-            <div>Scheduled Updates: <strong id="overviewScheduled">0</strong></div>
-            <div>Homepage Version: <strong id="overviewHomepageVersion">1.2.0</strong></div>
-            <div>Active Promotions: <strong id="overviewPromos">3</strong></div>
-            <div>SEO Health Score: <strong id="overviewSeo">88%</strong></div>
+            <div>Published Today: <strong id="overviewPublishedToday">—</strong></div>
+            <div>Scheduled Updates: <strong id="overviewScheduled">—</strong></div>
+            <div>Homepage Version: <strong id="overviewHomepageVersion">—</strong></div>
+            <div>Active Promotions: <strong id="overviewPromos">—</strong></div>
+            <div>SEO Health Score: <strong id="overviewSeo">—</strong></div>
           </div>
         </div>
 
@@ -100,12 +119,12 @@
             <textarea id="metaDescriptionInput" rows="3" class="w-full rounded-xl border px-3 py-2" placeholder="Meta Description"></textarea>
             <input id="keywordsInput" class="w-full rounded-xl border px-3 py-2" placeholder="Keywords (comma separated)" />
             <div class="grid gap-3 lg:grid-cols-2">
-              <input id="featuredImageInput" type="file" accept="image/*" class="rounded-xl border px-3 py-2" />
-              <select id="pageStatusSelect" class="rounded-xl border px-3 py-2"><option>Draft</option><option>Published</option><option>Scheduled</option><option>Hidden</option></select>
+              <select id="pageStatusSelect" class="rounded-xl border px-3 py-2"><option value="draft">Draft</option><option value="published">Published</option><option value="scheduled">Scheduled</option><option value="hidden">Hidden</option></select>
             </div>
-            <textarea id="richContent" rows="10" class="w-full rounded-xl border px-3 py-2" placeholder="Rich text content (UI-only)"></textarea>
+            <textarea id="richContent" rows="10" class="w-full rounded-xl border px-3 py-2" placeholder="Page content"></textarea>
             <div class="flex justify-end gap-3">
               <button id="saveDraftCms" type="button" class="rounded-xl border px-4 py-2">Save Draft</button>
+              <button id="scheduleCms" type="button" class="rounded-xl border px-4 py-2">Schedule</button>
               <button id="previewCms" type="button" class="rounded-xl border px-4 py-2">Preview</button>
               <button id="publishCms" type="button" class="rounded-xl bg-blue-600 px-4 py-2 text-white">Publish</button>
             </div>

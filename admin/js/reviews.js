@@ -23,7 +23,6 @@
     if (typeof getAdminAuthHeaders === 'function') return getAdminAuthHeaders();
     const token = window.ADMIN_AUTH_TOKEN ||
       localStorage.getItem('adminToken') ||
-      localStorage.getItem('adminSession') ||
       localStorage.getItem('token') || '';
     return token ? { Authorization: `Bearer ${token}` } : {};
   }
