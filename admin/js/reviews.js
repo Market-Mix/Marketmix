@@ -63,15 +63,6 @@
     return data;
   }
 
-  function showToast(message, type = 'info') {
-    const toast = document.getElementById('toast');
-    if (!toast) return;
-    toast.textContent = message;
-    toast.classList.remove('hidden');
-    toast.classList.toggle('text-red-700', type === 'error');
-    setTimeout(() => toast.classList.add('hidden'), 3000);
-  }
-
   function formatDate(value) {
     const date = value ? new Date(value) : null;
     return date && !Number.isNaN(date.getTime())

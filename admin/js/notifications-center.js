@@ -120,7 +120,7 @@
   }
 
   async function deleteNotification(id) {
-    if (!confirm('Delete this notification?')) return;
+    if (!(await mmConfirm({ title: 'Delete notification', message: 'This cannot be undone.', confirmText: 'Delete' }))) return;
     try {
       await adminApi('/notifications/' + encodeURIComponent(id), { method: 'DELETE' });
       await load();
@@ -140,7 +140,7 @@
       action
     };
     if (audience === 'individual') {
-      body.target_email = prompt('User email:');
+      body.target_email = await mmPrompt({ title: 'Send to one user', type: 'email', placeholder: 'user@example.com' });
       if (!body.target_email) return;
     }
     if (action === 'schedule') {
@@ -213,7 +213,7 @@
     $('saveDraftBtn').onclick = () => submit('draft');
     $('sendNowBtn').onclick = () => submit('send');
     $('scheduleBtn').onclick = () => submit('schedule');
-    $('previewBtn').onclick = () => alert(`Preview:\n${$('notifTitle').value}\n---\n${$('notifMessage').value}`);
+    $('previewBtn').onclick = () => mmToast($('notifMessage').value, 'info', { title: $('notifTitle').value || 'Preview', duration: 12000 });
     $('exportNotifBtn').onclick = () => {
       const csv = [
         ['ID', 'Title', 'Audience', 'Type', 'Status', 'Sent Date'],

@@ -25,25 +25,6 @@ function formatRefundAmount(value) {
 }
 
 // Sellers Management
-async function suspendSeller(id) {
-  const reason = prompt('Suspension reason:');
-  if (!reason?.trim()) return;
-  const duration = prompt('Duration: 1week, 2weeks, 1month, or indefinite', '1week');
-  if (!['1week', '2weeks', '1month', 'indefinite'].includes(duration)) {
-    alert('Invalid duration');
-    return;
-  }
-  if (!confirm('Suspend this seller account?')) return;
-
-  try {
-    await submitSellerSuspension(id, duration, reason);
-    showToast('Seller suspended');
-    viewAdminSeller(id);
-  } catch (error) {
-    showToast(error.message || 'Failed to suspend seller', 'error');
-  }
-}
-
 async function submitSellerSuspension(sellerId, duration, reason) {
   const res = await fetch(`${ADMIN_API_BASE}/admin/sellers/${sellerId}/suspend`, {
     method: 'POST',
@@ -54,18 +35,22 @@ async function submitSellerSuspension(sellerId, duration, reason) {
   if (!res.ok) throw new Error(body?.message || 'Failed to suspend seller');
 }
 
-function openSuspendModal(sellerId) {
-  const reason = prompt('Suspension reason:');
-  if (!reason?.trim()) return;
-  const duration = prompt('Duration: 1week, 2weeks, 1month, or indefinite', '1week');
-  if (!['1week', '2weeks', '1month', 'indefinite'].includes(duration)) return alert('Invalid duration');
-
-  submitSellerSuspension(sellerId, duration, reason)
-    .then(() => {
-      showToast('Seller suspended');
-      viewAdminSeller(sellerId);
-    })
-    .catch(error => showToast(error.message || 'Failed to suspend seller', 'error'));
+async function openSuspendModal(sellerId) {
+  const reason = await mmPrompt({ title: 'Suspend seller', message: 'Shown to the seller.', multiline: true, minLength: 10, confirmText: 'Continue' });
+  if (!reason) return;
+  const duration = await mmPrompt({
+    title: 'Suspension length',
+    confirmText: 'Suspend',
+    options: [['1week', '1 week'], ['2weeks', '2 weeks'], ['1month', '1 month'], ['indefinite', 'Indefinite']]
+  });
+  if (!duration) return;
+  try {
+    await submitSellerSuspension(sellerId, duration, reason);
+    showToast('Seller suspended');
+    viewAdminSeller(sellerId);
+  } catch (error) {
+    showToast(error.message || 'Failed to suspend seller', 'error');
+  }
 }
 
 async function reactivateSeller(id) {
@@ -527,16 +512,16 @@ async function fetchAdminRefundCases() {
     const body = await response.json().catch(() => null);
 
     if (!response.ok) {
-      const message = body?.message || 'Unable to fetch refund cases from backend.';
-      container.innerHTML = `<div class="p-6 bg-white dark:bg-gray-800 rounded-lg shadow"><p class="text-sm text-red-600 dark:text-red-400">${message}</p></div>`;
-      return;
+      throw new Error(body?.message || 'Unable to fetch refund cases from backend.');
     }
 
     const refundCases = Array.isArray(body?.data?.refundCases) ? body.data.refundCases : [];
     adminRefundCases = refundCases.map(normalizeRefundCase);
     applyReturnFilters();
   } catch (err) {
-    container.innerHTML = `<div class="p-6 bg-white dark:bg-gray-800 rounded-lg shadow"><p class="text-sm text-red-600 dark:text-red-400">Error loading refund cases: ${err.message || 'Unknown error'}</p></div>`;
+    const message = err.message || 'Unknown error';
+    container.innerHTML = `<div class="p-6 bg-white dark:bg-gray-800 rounded-lg shadow"><p class="text-sm text-red-600 dark:text-red-400">Error loading refund cases: ${escapeHtml(message)}</p></div>`;
+    showToast(message, 'error', { actions: [{ label: 'Retry', onClick: fetchAdminRefundCases }] });
   }
 }
 
@@ -1722,7 +1707,8 @@ async function viewAdminOrder(id) {
 
 async function updateAdminOrderStatus(orderId) {
   const status = document.getElementById('orderStatusSelect').value;
-  const reason = prompt('Reason for this status change (optional):') || '';
+  const reason = await mmPrompt({ title: 'Update order status', message: `Set to "${status}"`, multiline: true, required: false });
+  if (reason === null) return;
   try {
     const res = await fetch(`${ADMIN_API_BASE}/admin/orders/${orderId}/status`, {
       method: 'PUT',
@@ -1759,7 +1745,7 @@ async function renderCategories() {
 }
 
 async function saveCategory(id) {
-  const name = prompt('Category name:');
+  const name = await mmPrompt({ title: id ? 'Rename category' : 'New category' });
   if (!name) return;
   try {
     await adminApi(id ? '/categories/' + id : '/categories', { method: id ? 'PUT' : 'POST', body: { name } });
@@ -1829,7 +1815,7 @@ async function subcats(catId, catName) {
       else if (action === 'toggle' && subcategory) {
         await adminApi(`/subcategories/${subcategory.id}/toggle`, { method: 'POST' });
         reopen();
-      } else if (action === 'del' && subcategory && confirm('Delete subcategory?')) {
+      } else if (action === 'del' && subcategory && await mmConfirm('Delete this subcategory?')) {
         await adminApi('/subcategories/' + subcategory.id, { method: 'DELETE' });
         reopen();
       }

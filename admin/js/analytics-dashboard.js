@@ -240,7 +240,11 @@ async function initializeAnalyticsDashboardPage(skipLoad) {
       catch (error) { showToast(error.message, 'error'); }
     };
     $('dateRangeBtn').onclick = async () => {
-      const selected = prompt('Range: 7d | 30d | 90d | 12m', range);
+      const selected = await mmPrompt({
+        title: 'Date range',
+        value: range,
+        options: [['7d', 'Last 7 days'], ['30d', 'Last 30 days'], ['90d', 'Last 90 days'], ['12m', 'Last 12 months']]
+      });
       if (!selected) return;
       if (!['7d', '30d', '90d', '12m'].includes(selected)) {
         showToast('Choose 7d, 30d, 90d, or 12m.', 'error');

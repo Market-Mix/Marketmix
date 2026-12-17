@@ -7,6 +7,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   const naira = n => '₦' + Number(n || 0).toLocaleString('en-NG');
   const FALLBACK = '../images/marketplace.png';
   let homeData = null, heroTimer = null, flashTimer = null;
+  let lastHome = 0, heroSig = '', homeLoading = false;
   const featuredStoreImpressionsStarted = new Set();
   const featuredStoreImpressionRequestIds = new Map();
   let featuredStoreObserver = null;
@@ -437,6 +438,7 @@ function makeFloatingList(btn, items) {
     const main = document.querySelector('.main-content');
     const footer = main.querySelector('footer');
     order.forEach(key => {
+      if (key === 'footer') return;
       const element = main.querySelector(`[data-section="${key}"]`);
       if (element) main.insertBefore(element, footer);
     });
@@ -446,6 +448,9 @@ function makeFloatingList(btn, items) {
   }
 
   function renderHero(slides) {
+    const signature = JSON.stringify(slides);
+    if (signature === heroSig) return;
+    heroSig = signature;
     const box = document.getElementById('heroSlides');
     clearInterval(heroTimer);
     box.innerHTML = slides.map((slide, index) => `<img class="slide ${index ? '' : 'active'}" style="cursor:pointer" src="${E(slide.image)}" alt="${E(slide.title || '')}" data-href="${E(slide.href || '')}">`).join('');
@@ -479,7 +484,7 @@ function makeFloatingList(btn, items) {
       if (remaining <= 0) {
         clearInterval(flashTimer);
         countdown.textContent = '';
-        loadHome(true);
+        loadHome();
       } else {
         countdown.textContent = formatMs(remaining);
       }
@@ -506,10 +511,19 @@ function makeFloatingList(btn, items) {
     }
   }
 
-  async function loadHome(force) {
+  const refreshHome = () => {
+    if (Date.now() - lastHome > 20000) loadHome();
+  };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshHome(); });
+  window.addEventListener('pageshow', refreshHome);
+  setInterval(() => { if (!document.hidden) refreshHome(); }, 60000);
+
+  async function loadHome() {
+    if (homeLoading) return;
+    homeLoading = true;
     try {
-      if (force) _cache.clear();
-      homeData = (await cachedFetch(`${API}/home`, 30000)).data;
+      homeData = (await (await fetch(`${API}/home`, { cache: 'no-cache' })).json()).data;
+      lastHome = Date.now();
       applySections(homeData.sections, homeData.order);
       renderHero(homeData.hero);
       renderFlash(homeData.flash);
@@ -521,6 +535,8 @@ function makeFloatingList(btn, items) {
       syncWishlistHearts();
     } catch (error) {
       console.error('loadHome', error);
+    } finally {
+      homeLoading = false;
     }
   }
 

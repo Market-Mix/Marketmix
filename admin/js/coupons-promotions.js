@@ -165,9 +165,14 @@ function renderPromotionsTable() {
     button.onclick = () => adminApi(`/coupons/promotions/${encodeURIComponent(button.dataset.id)}/toggle`, { method: 'POST' }).then(refreshCoupons).catch(error => showToast(error.message, 'error'));
   });
   $('promotionsTableBody').querySelectorAll('.promo-del').forEach(button => {
-    button.onclick = () => {
-      if (!confirm('Delete campaign?')) return;
-      adminApi('/coupons/promotions/' + encodeURIComponent(button.dataset.id), { method: 'DELETE' }).then(refreshCoupons).catch(error => showToast(error.message, 'error'));
+    button.onclick = async () => {
+      if (!(await mmConfirm('Delete this campaign?'))) return;
+      try {
+        await adminApi('/coupons/promotions/' + encodeURIComponent(button.dataset.id), { method: 'DELETE' });
+        await refreshCoupons();
+      } catch (error) {
+        showToast(error.message, 'error');
+      }
     };
   });
 }
@@ -199,7 +204,7 @@ function renderRightSidebar() {
 }
 
 async function couponAction(id, action) {
-  if (action === 'delete' && !confirm('Delete this coupon?')) return;
+  if (action === 'delete' && !(await mmConfirm({ title: 'Delete coupon', message: 'This cannot be undone.', confirmText: 'Delete' }))) return;
   try {
     if (action === 'delete') await adminApi('/coupons/' + encodeURIComponent(id), { method: 'DELETE' });
     else await adminApi(`/coupons/${encodeURIComponent(id)}/${action}`, { method: 'POST' });

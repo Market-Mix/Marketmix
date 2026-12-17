@@ -78,7 +78,7 @@ function renderPagesTable() {
   });
   body.querySelectorAll('.delete-page-btn').forEach(button => {
     button.onclick = async () => {
-      if (!confirm('Delete this page?')) return;
+    if (!(await mmConfirm({ title: 'Delete page', message: 'This removes it from the site.', confirmText: 'Delete' }))) return;
       try {
         await adminApi('/cms/pages/' + encodeURIComponent(button.dataset.id), { method: 'DELETE' });
         await loadCms();
@@ -152,7 +152,7 @@ function renderBanners() {
   });
   container.querySelectorAll('.delete-banner-btn').forEach(button => {
     button.onclick = async () => {
-      if (!confirm('Delete this banner?')) return;
+      if (!(await mmConfirm({ title: 'Delete banner', message: 'This removes the banner from the site.', confirmText: 'Delete' }))) return;
       try {
         await adminApi('/cms/banners/' + encodeURIComponent(button.dataset.id), { method: 'DELETE' });
         await loadCms();
@@ -206,9 +206,9 @@ async function savePage(status) {
     status
   };
   if (status === 'scheduled') {
-    const publishAt = prompt('Publish at (YYYY-MM-DD HH:mm):');
+    const publishAt = await mmPrompt({ title: 'Schedule publish', type: 'datetime-local', confirmText: 'Schedule' });
     if (!publishAt) return;
-    const date = new Date(publishAt.replace(' ', 'T'));
+    const date = new Date(publishAt);
     if (Number.isNaN(date.getTime())) {
       showToast('The publish date is invalid.', 'error');
       return;
@@ -289,7 +289,7 @@ async function loadBlog() {
   });
   list.querySelectorAll('[data-del]').forEach(button => {
     button.onclick = async () => {
-      if (!confirm('Delete post?')) return;
+      if (!(await mmConfirm({ title: 'Delete post', message: 'This cannot be undone.', confirmText: 'Delete' }))) return;
       try {
         await adminApi('/cms/blog/' + encodeURIComponent(button.dataset.del), { method: 'DELETE' });
         await loadBlog();
@@ -303,7 +303,7 @@ async function loadBlog() {
 function postForm(post) {
   formModal({
     title: post ? 'Edit post' : 'New post',
-    values: post ? { ...post, publishedAt: dtl(post.publishedAt) } : { status: 'draft', authorName: 'MarketMix Team' },
+    values: post ? { ...post, publishedAt: dtl(post.publishedAt) } : { status: 'published', authorName: 'MarketMix Team' },
     fields: [
       { name: 'title', label: 'Title', required: true },
       { name: 'excerpt', label: 'Excerpt (max 300 chars)', type: 'textarea' },

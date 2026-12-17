@@ -11,7 +11,11 @@ async function adminApi(path, { method = 'GET', body, raw } = {}) {
   if (r.status === 401) {
     localStorage.removeItem('adminSession');
     localStorage.removeItem('adminToken');
-    location.href = 'admin-login.html';
+    showToast('Your session expired.', 'warning', {
+      duration: 0,
+      actions: [{ label: 'Sign in', onClick: () => { location.href = 'admin-login.html'; } }]
+    });
+    throw new Error('Session expired');
   }
   if (raw) return r;
   const j = await r.json().catch(() => null);

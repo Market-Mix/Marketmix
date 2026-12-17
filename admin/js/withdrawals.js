@@ -666,9 +666,9 @@ function attachEvents() {
   }
 
   if (drawerRejectBtn) {
-    drawerRejectBtn.addEventListener('click', () => {
+    drawerRejectBtn.addEventListener('click', async () => {
       if (!withdrawalsState.selectedWithdrawal) return;
-      const reason = prompt('Rejection reason:');
+      const reason = await mmPrompt({ title: 'Reject withdrawal', message: 'Balance is restored to the seller.', multiline: true, confirmText: 'Reject' });
       if (reason) {
         act(withdrawalsState.selectedWithdrawal.id, 'reject', { reason });
         closeWithdrawalDrawer();

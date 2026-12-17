@@ -582,10 +582,9 @@ function closeAdminModal() {
   document.getElementById('adminModal')?.classList.add('hidden');
 }
 
-function handleAdminChangeRole() {
-  const roleName = prompt(`Role name:\n${rolesDataset.map(role => role.role).join('\n')}`);
-  const role = rolesDataset.find(item => item.role === roleName);
-  if (role) rb(`/admins/${encodeURIComponent(window.selId)}/role`, 'PUT', { roleId: role.id });
+async function handleAdminChangeRole() {
+  const roleId = await mmPrompt({ title: 'Change role', options: rolesDataset.map(role => [role.id, role.role]) });
+  if (roleId) rb(`/admins/${encodeURIComponent(window.selId)}/role`, 'PUT', { roleId });
 }
 
 function handleAdminEditPermissions() {
@@ -614,9 +613,11 @@ function handleAdminResetPermissions() {
   rb(`/admins/${encodeURIComponent(window.selId)}/reset-permissions`);
 }
 
-function handleAdminDelete(adminIdentity) {
+async function handleAdminDelete(adminIdentity) {
   const account = adminAccounts.find(item => String(item.id) === String(adminIdentity) || item.name === adminIdentity);
-  if (account && confirm('Remove this administrator?')) rb('/admins/' + encodeURIComponent(account.id), 'DELETE');
+  if (account && await mmConfirm({ title: 'Remove administrator', message: `Remove ${account.name}'s access?`, confirmText: 'Remove' })) {
+    rb('/admins/' + encodeURIComponent(account.id), 'DELETE');
+  }
 }
 
 function openPermissionsConfirmModal() {

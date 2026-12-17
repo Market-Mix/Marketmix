@@ -1120,7 +1120,7 @@ async function approveReturnConfirmed(id, reason) {
       throw new Error(body?.message || `Unable to approve refund ${id}`);
     }
 
-    showToast('Return request approved successfully', 'success');
+    showToast('Refund approved', 'success', { actions: [{ label: 'View case', onClick: () => viewReturn(id) }] });
     if (typeof fetchAdminRefundCases === 'function') {
       fetchAdminRefundCases();
     }
