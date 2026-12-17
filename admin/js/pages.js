@@ -1746,8 +1746,15 @@ async function renderCategories() {
     <div class="grid md:grid-cols-3 gap-6">${categories.map(k => `<div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
       <h3 class="font-bold">${escapeHtml(k.name)}</h3><p class="text-sm text-gray-500 mb-4">${k.productCount} products · ${k.subcategoryCount} subcategories</p>
       <div class="flex gap-2 text-sm"><button onclick="saveCategory('${k.id}')" class="px-3 py-1 bg-blue-100 text-blue-700 rounded">Rename</button>
+      <button data-subcats="${escapeHtml(k.id)}" class="px-3 py-1 bg-green-100 text-green-700 rounded">Subcats</button>
       <button onclick="catAction('${k.id}','toggle')" class="px-3 py-1 bg-amber-100 text-amber-700 rounded">${k.isActive ? 'Deactivate' : 'Activate'}</button>
       <button onclick="catAction('${k.id}','delete')" class="px-3 py-1 bg-red-100 text-red-700 rounded">Delete</button></div></div>`).join('')}</div>`;
+    $('content').querySelectorAll('[data-subcats]').forEach(button => {
+      button.onclick = () => {
+        const category = categories.find(item => String(item.id) === button.dataset.subcats);
+        if (category) subcats(category.id, category.name).catch(error => showToast(error.message, 'error'));
+      };
+    });
   } catch (e) { $('content').innerHTML = `<p class="text-red-600 p-6">${escapeHtml(e.message)}</p>`; }
 }
 
@@ -1766,6 +1773,70 @@ async function catAction(id, a) {
     else await adminApi(`/categories/${id}/toggle`, { method: 'POST' });
     renderCategories();
   } catch (e) { showToast(e.message, 'error'); }
+}
+
+const fmtFields = fields => fields.map(field => [field.key, field.label, field.type, field.required ? 'required' : '', (field.options || []).join(',')].join('|')).join('\n');
+const parseFields = text => text.split('\n').map(line => line.trim()).filter(Boolean).map(line => {
+  const [key, label, type, required, options] = line.split('|').map(value => value.trim());
+  return { key, label, type: type || 'text', required: required === 'required', ...(options ? { options: options.split(',').map(value => value.trim()).filter(Boolean) } : {}) };
+});
+
+async function subcats(catId, catName) {
+  const { subcategories: subs } = await adminApi(`/categories/${catId}/subcategories`);
+  const box = document.createElement('div');
+  box.className = 'fixed inset-0 z-[110] flex items-center justify-center bg-black/50 p-4';
+  box.innerHTML = `<div class="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 dark:bg-gray-800">
+    <div class="mb-4 flex justify-between"><h3 class="text-lg font-semibold">${escapeHtml(catName)} · Subcategories</h3><button data-a="close">✕</button></div>
+    ${subs.map(subcategory => `<div class="flex items-center justify-between border-b py-2"><div><b>${escapeHtml(subcategory.name)}</b>
+      <span class="text-xs text-gray-500">${subcategory.fields.length} fields · ${subcategory.productCount} products${subcategory.isActive ? '' : ' · inactive'}</span></div>
+      <div class="flex gap-1 text-xs"><button data-a="edit" data-id="${escapeHtml(subcategory.id)}" class="rounded bg-blue-100 px-2 py-1 text-blue-700">Edit</button>
+      <button data-a="toggle" data-id="${escapeHtml(subcategory.id)}" class="rounded bg-amber-100 px-2 py-1 text-amber-700">${subcategory.isActive ? 'Disable' : 'Enable'}</button>
+      <button data-a="del" data-id="${escapeHtml(subcategory.id)}" class="rounded bg-red-100 px-2 py-1 text-red-700">Delete</button></div></div>`).join('') || '<p class="text-sm text-gray-500">No subcategories yet.</p>'}
+    <button data-a="add" class="mt-4 rounded-lg bg-green-600 px-4 py-2 text-white">+ Add subcategory</button></div>`;
+  document.body.appendChild(box);
+  const reopen = async () => {
+    box.remove();
+    try {
+      await subcats(catId, catName);
+    } catch (error) {
+      showToast(error.message, 'error');
+    }
+  };
+  const form = subcategory => formModal({
+    title: subcategory ? 'Edit subcategory' : 'New subcategory',
+    values: subcategory ? { name: subcategory.name, fields: fmtFields(subcategory.fields) } : {},
+    fields: [
+      { name: 'name', label: 'Name', required: true },
+      { name: 'fields', label: 'Fields, one per line: key|Label|type|required|opt1,opt2 (types: text, select, multiselect, tags, date)', type: 'textarea', rows: 8, placeholder: 'brand|Brand|select|required|Apple,Samsung\nstorage|Storage|text||' }
+    ],
+    onSubmit: async values => {
+      await adminApi(subcategory ? `/subcategories/${subcategory.id}` : `/categories/${catId}/subcategories`, {
+        method: subcategory ? 'PUT' : 'POST',
+        body: { name: values.name, fields: parseFields(values.fields) }
+      });
+      await reopen();
+    }
+  });
+  box.onclick = async event => {
+    const button = event.target.closest('[data-a]');
+    if (!button) return;
+    const action = button.dataset.a;
+    const subcategory = subs.find(item => String(item.id) === button.dataset.id);
+    try {
+      if (action === 'close') box.remove();
+      else if (action === 'add') form();
+      else if (action === 'edit' && subcategory) form(subcategory);
+      else if (action === 'toggle' && subcategory) {
+        await adminApi(`/subcategories/${subcategory.id}/toggle`, { method: 'POST' });
+        reopen();
+      } else if (action === 'del' && subcategory && confirm('Delete subcategory?')) {
+        await adminApi('/subcategories/' + subcategory.id, { method: 'DELETE' });
+        reopen();
+      }
+    } catch (error) {
+      showToast(error.message, 'error');
+    }
+  };
 }
 
 // Reports & Analytics

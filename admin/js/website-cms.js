@@ -1,4 +1,5 @@
 const cmsData = { pages: [], sections: [], banners: [], activity: [], summary: {} };
+let blogPosts = [];
 
 async function loadCms() {
   const [summary, pages, sections, banners, activity] = await Promise.all(
@@ -91,14 +92,33 @@ function renderPagesTable() {
 
 function renderHomepageSections() {
   const container = $('sectionsList');
-  container.innerHTML = cmsData.sections.map(section => `
+  container.innerHTML = cmsData.sections.map((section, index) => `
     <div class="flex items-center justify-between rounded-lg border p-3">
-      <div><p class="font-semibold">${escapeHtml(section.label)}</p></div>
-      <label class="inline-flex items-center">
+      <p class="font-semibold">${escapeHtml(section.label)}</p>
+      <div class="flex items-center gap-3"><button data-mv="-1" data-i="${index}" ${index === 0 ? 'disabled' : ''}>▲</button>
+      <button data-mv="1" data-i="${index}" ${index === cmsData.sections.length - 1 ? 'disabled' : ''}>▼</button>
+      <label class="inline-flex items-center text-sm">
         <input type="checkbox" class="section-toggle" data-key="${escapeHtml(section.key)}" ${section.isEnabled ? 'checked' : ''}>
-        <span class="ml-2 text-sm">Enabled</span>
-      </label>
+        <span class="ml-2">On</span>
+      </label></div>
     </div>`).join('');
+  container.querySelectorAll('[data-mv]').forEach(button => {
+    button.onclick = async () => {
+      const sections = cmsData.sections;
+      const index = Number(button.dataset.i);
+      const target = index + Number(button.dataset.mv);
+      if (target < 0 || target >= sections.length) return;
+      [sections[index], sections[target]] = [sections[target], sections[index]];
+      try {
+        await adminApi('/cms/sections/reorder', { method: 'PUT', body: { keys: sections.map(section => section.key) } });
+        renderHomepageSections();
+      } catch (error) {
+        [sections[index], sections[target]] = [sections[target], sections[index]];
+        renderHomepageSections();
+        showToast(error.message, 'error');
+      }
+    };
+  });
   container.querySelectorAll('.section-toggle').forEach(toggle => {
     toggle.onchange = async () => {
       try {
@@ -214,10 +234,12 @@ function openBannerForm(banner) {
   form.reset();
   $('bannerFormTitle').textContent = banner ? 'Edit Banner' : 'Create Banner';
   $('bannerTitleInput').value = banner?.raw.title || '';
-  $('bannerLocationInput').value = banner?.raw.location || '';
+  $('bannerLocationInput').value = banner?.raw.location || 'homepage_hero';
+  $('bannerLinkInput').value = banner?.raw.linkUrl || '';
+  $('bannerSortInput').value = banner?.raw.sortOrder ?? 0;
   $('bannerStartsAtInput').value = banner?.raw.startsAt ? String(banner.raw.startsAt).slice(0, 16) : '';
   $('bannerEndsAtInput').value = banner?.raw.endsAt ? String(banner.raw.endsAt).slice(0, 16) : '';
-  $('bannerStatusSelect').value = String(banner?.raw.status || 'draft').toLowerCase();
+  $('bannerStatusSelect').value = banner?.raw.isActive === false ? 'draft' : 'active';
   $('bannerImageInput').required = !banner;
   form.classList.remove('hidden');
 }
@@ -226,6 +248,8 @@ async function saveBanner(event) {
   event.preventDefault();
   const form = $('cmsBannerForm');
   const body = new FormData(form);
+  body.set('isActive', body.get('status') !== 'draft');
+  body.delete('status');
   body.delete('image');
   for (const key of ['startsAt', 'endsAt']) {
     const value = body.get(key);
@@ -251,6 +275,50 @@ async function saveBanner(event) {
   } catch (error) {
     showToast(error.message, 'error');
   }
+}
+
+async function loadBlog() {
+  blogPosts = (await adminApi('/cms/blog')).posts;
+  const list = $('blogList');
+  list.innerHTML = blogPosts.map(post => `<div class="flex items-center justify-between rounded-lg border p-3"><div class="flex items-center gap-3">
+    ${post.coverImageUrl ? `<img src="${escapeHtml(post.coverImageUrl)}" class="h-10 w-14 rounded object-cover" alt="">` : ''}
+    <div><p class="font-semibold">${escapeHtml(post.title)}</p><p class="text-xs text-slate-500">${escapeHtml(post.status)} · ${fmtDate(post.publishedAt || post.updatedAt)}</p></div></div>
+    <div class="flex gap-2"><button data-ed="${escapeHtml(post.id)}" class="rounded-xl border px-3 py-1">Edit</button><button data-del="${escapeHtml(post.id)}" class="rounded-xl border px-3 py-1 text-red-600">Delete</button></div></div>`).join('') || '<p class="text-sm text-slate-500">No posts yet.</p>';
+  list.querySelectorAll('[data-ed]').forEach(button => {
+    button.onclick = () => postForm(blogPosts.find(post => String(post.id) === button.dataset.ed));
+  });
+  list.querySelectorAll('[data-del]').forEach(button => {
+    button.onclick = async () => {
+      if (!confirm('Delete post?')) return;
+      try {
+        await adminApi('/cms/blog/' + encodeURIComponent(button.dataset.del), { method: 'DELETE' });
+        await loadBlog();
+      } catch (error) {
+        showToast(error.message, 'error');
+      }
+    };
+  });
+}
+
+function postForm(post) {
+  formModal({
+    title: post ? 'Edit post' : 'New post',
+    values: post ? { ...post, publishedAt: dtl(post.publishedAt) } : { status: 'draft', authorName: 'MarketMix Team' },
+    fields: [
+      { name: 'title', label: 'Title', required: true },
+      { name: 'excerpt', label: 'Excerpt (max 300 chars)', type: 'textarea' },
+      { name: 'content', label: 'Content (blank line = new paragraph)', type: 'textarea', rows: 10 },
+      { name: 'authorName', label: 'Author' },
+      { name: 'status', label: 'Status', type: 'select', options: ['draft', 'published', 'scheduled'] },
+      { name: 'publishedAt', label: 'Publish at (scheduled only)', type: 'datetime-local' },
+      { name: 'cover', label: 'Cover image', type: 'file' }
+    ],
+    onSubmit: async (values, formData) => {
+      if (values.publishedAt) formData.set('publishedAt', iso(values.publishedAt));
+      await adminApi(post ? '/cms/blog/' + encodeURIComponent(post.id) : '/cms/blog', { method: post ? 'PUT' : 'POST', body: formData });
+      await loadBlog();
+    }
+  });
 }
 
 function renderPagePreviewHtml(pageName) {
@@ -316,6 +384,8 @@ async function initializeWebsiteCMSPage(skipLoad) {
   $('scheduleCms').onclick = () => savePage('scheduled');
   $('previewCms').onclick = () => openPreview('Page Preview', `<pre class="whitespace-pre-wrap">${escapeHtml($('richContent').value)}</pre>`);
   $('createBannerBtn').onclick = () => openBannerForm(null);
+  $('newPostBtn').onclick = () => postForm();
+  loadBlog().catch(error => showToast(error.message, 'error'));
   $('closeBannerForm').onclick = () => $('cmsBannerForm').classList.add('hidden');
   $('cmsBannerForm').onsubmit = saveBanner;
   $('cmsEditorForm').onsubmit = event => event.preventDefault();

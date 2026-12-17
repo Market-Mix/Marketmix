@@ -62,13 +62,13 @@ function getToken() {
   <main class="main-content">
 
     <!-- 🎞 Hero Slider -->
-  <section class="hero-slider" aria-label="Featured products">
+  <section class="hero-slider" data-section="hero" aria-label="Featured products">
   <div class="slides" id="heroSlides" aria-live="polite">
     <p class="hero-slide-message">Loading featured products...</p>
   </div>
 </section>
     <!-- Featured Brands (copied from landing, colors adapted via buyers CSS) -->
-    <section class="section featured-brands">
+    <section class="section featured-brands" data-section="featured_stores">
   <h2 class="center">Featured Stores</h2>
   <div class="brand-carousel-wrap">
     <div class="brand-carousel" id="brandCarousel">
@@ -76,13 +76,9 @@ function getToken() {
     </div>
   </div>
 </section>
-        </div>
-      </div>
-    </section>
-
 
     <!-- ⚡ Flash Sales Section -->
-<section class="flash-sales">
+<section class="flash-sales" data-section="flash_sales">
   <div class="section-header">
     <h2>⚡ Flash Sales</h2>
     <div id="countdown"></div>
@@ -98,7 +94,7 @@ function getToken() {
   </div>
 </section>
     <!-- 🏷️ Popular Categories -->
-<section class="popular-categories" id="category">
+<section class="popular-categories" id="category" data-section="categories">
   <h2>Popular Categories</h2>
   <div class="categories-container" id="categoriesContainer">
     <!-- Categories will be populated by JavaScript from Supabase -->
@@ -110,7 +106,7 @@ function getToken() {
 
 
    <!-- 🛒 Best-Selling Products Section -->
-<section class="best-selling">
+<section class="best-selling" data-section="best_selling">
   <h2>Browse products on marketmix</h2>
   <div class="filter-row best-selling-filter" id="bestSellingFilterContainer" role="tablist">
     <!-- Filter buttons will be dynamically loaded from Supabase -->
@@ -123,7 +119,7 @@ function getToken() {
 </section>
 
     <!-- � New Arrivals Section -->
-<section class="new-arrivals">
+<section class="new-arrivals" data-section="new_arrivals">
   <h2>New Arrivals</h2>
   <div class="filter-row new-arrivals-filter" id="newArrivalsFilterContainer" role="tablist">
     <!-- Filter buttons will be dynamically loaded from Supabase -->
@@ -137,7 +133,7 @@ function getToken() {
 
     <!-- �🎯 Recommended For You -->
     <!-- ⭐ Recommended for You Section -->
-<section class="recommended-section">
+<section class="recommended-section" data-section="recommended">
   <h2>Recommended for You</h2>
   <div class="recommended-grid">
     <div style="grid-column:1/-1;padding:20px;color:#666;text-align:center">Loading products...</div>
@@ -145,7 +141,7 @@ function getToken() {
 </section>
 
     <!-- following shops -->
-    <section class="section following-shops">
+    <section class="section following-shops" data-section="following_shops">
   <div class="following-header">
     <h2>Shops You Follow</h2>
     <a href="following-shops.html" class="view-all-btn">View All <i class="fas fa-arrow-right"></i></a>
@@ -160,63 +156,10 @@ function getToken() {
 
 
 <!-- 📰 Blog Section -->
-<section class="blog-section">
+<section class="blog-section" data-section="blog">
   <h2>Latest From Our Blog</h2>
   <div class="blog-slider">
-    <div class="blog-cards">
-      <!-- Blog Card 1 -->
-      <div class="blog-card">
-        <img src="../images/elon.jfif" alt="Blog 1">
-        <h3>Top 10 Gadgets for 2025</h3>
-        <p>Discover the trending gadgets that everyone is buying this year...</p>
-        <a href="blog details.html">Read More</a>
-      </div>
-
-      <!-- Blog Card 2 -->
-      <div class="blog-card">
-        <img src="../images/marketplace.png" alt="Blog 2">
-        <h3>How to Save Money on Online Shopping</h3>
-        <p>Smart shopping tips to get the best deals without breaking the bank...</p>
-        <a href="blog details.html">Read More</a>
-      </div>
-
-      <!-- Blog Card 3 -->
-      <div class="blog-card">
-        <img src="../images/marketplace.png" alt="Blog 3">
-        <h3>Top Fashion Trends in 2025</h3>
-        <p>Stay updated with the latest fashion styles dominating this season...</p>
-        <a href="blog details.html">Read More</a>
-      </div>
-
-      <!-- Blog Card 4 -->
-      <div class="blog-card">
-        <img src="../images/marketplace.png" alt="Blog 4">
-        <h3>Why You Should Sell on MarketMix</h3>
-        <p>Learn how opening a shop on our platform can boost your sales...</p>
-        <a href="blog details.html">Read More</a>
-      </div>
-
-      <div class="blog-card">
-        <img src="../images/marketplace.png" alt="Blog 1">
-        <h3>Top 10 Gadgets for 2025</h3>
-        <p>Discover the trending gadgets that everyone is buying this year...</p>
-        <a href="blog details.html">Read More</a>
-      </div>
-
-      <div class="blog-card">
-        <img src="../images/marketplace.png" alt="Blog 1">
-        <h3>Top 10 Gadgets for 2025</h3>
-        <p>Discover the trending gadgets that everyone is buying this year...</p>
-        <a href="blog details.html">Read More</a>
-      </div>
-
-      <div class="blog-card">
-        <img src="../images/marketplace.png" alt="Blog 1">
-        <h3>Top 10 Gadgets for 2025</h3>
-        <p>Discover the trending gadgets that everyone is buying this year...</p>
-        <a href="blog details.html">Read More</a>
-      </div>
-    </div>
+    <div class="blog-cards"></div>
   </div>
 </section>
 
@@ -300,7 +243,7 @@ function getToken() {
 
 <!-- Bottom Nav -->
 <div class="bottom-nav">
-  <a href="buyers account.html" class="nav-link">
+  <a href="buyers homepage.html" class="nav-link">
     <span class="icon-wrapper">
       <i class="fas fa-home"></i>
     </span>
@@ -337,17 +280,6 @@ function getToken() {
   <script src="../utils/autocomplete.js"></script>
   <script src="notification-manager.js"></script>
   <script src="buyers homepage.js"></script>
-  <script>
-    // Initialize notification system on page load
-    document.addEventListener('DOMContentLoaded', async function() {
-      const buyerId = getBuyerId?.();
-      if (buyerId) {
-        console.log('🔔 buyers homepage: Initializing NotificationManager for user:', buyerId);
-        await NotificationManager.init(buyerId);
-        initializeBadgeUpdates(buyerId);
-      }
-    });
-  </script>
   <script src="js/ai-assistant.js" defer></script>
 </body>
 </html>

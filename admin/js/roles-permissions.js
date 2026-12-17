@@ -692,17 +692,7 @@ function attachInlineActions() {
     catch (error) { showToast(error.message, 'error'); }
   };
   if (createRoleBtn) createRoleBtn.onclick = () => openRoleModal('create');
-  if (inviteAdminBtn) inviteAdminBtn.onclick = () => {
-    const email = prompt('Email:');
-    if (!email) return;
-    const firstName = prompt('First name:');
-    if (!firstName) return;
-    const roleName = prompt(`Role:\n${rolesDataset.map(role => role.role).join('\n')}`);
-    const role = rolesDataset.find(item => item.role === roleName);
-    if (!role) return;
-    const department = prompt('Department:') || 'General';
-    rb('/invitations', 'POST', { email, firstName, roleId: role.id, department });
-  };
+  if (inviteAdminBtn) inviteAdminBtn.onclick = inviteForm;
   if (saveRoleBtn) saveRoleBtn.onclick = saveRole;
   if (searchInput) searchInput.oninput = () => {
     renderPermissionMatrix();
@@ -747,6 +737,50 @@ function attachInlineActions() {
       if (button) openRoleModal(button.dataset.roleAction, button.dataset.name);
     };
   });
+}
+
+function inviteForm() {
+  formModal({
+    title: 'Invite administrator',
+    submitText: 'Send invite',
+    fields: [
+      { name: 'email', label: 'Email', type: 'email', required: true },
+      { name: 'firstName', label: 'First name', required: true },
+      { name: 'lastName', label: 'Last name' },
+      { name: 'roleId', label: 'Role', type: 'select', options: rolesDataset.map(role => [role.id, role.role]) },
+      { name: 'department', label: 'Department', default: 'General' }
+    ],
+    onSubmit: async values => {
+      await adminApi('/rbac/invitations', { method: 'POST', body: values });
+      showToast('Invitation sent');
+      await renderInvites();
+    }
+  });
+}
+
+async function renderInvites() {
+  const { invitations } = await adminApi('/rbac/invitations');
+  let box = $('invitesBox');
+  if (!box) {
+    $('rolesAdminsTableBody').closest('section').insertAdjacentHTML('afterend', '<section id="invitesBox" class="mb-8 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm"></section>');
+    box = $('invitesBox');
+  }
+  box.innerHTML = `<h2 class="mb-4 text-xl font-semibold">Pending invitations (${invitations.length})</h2>` + (invitations.map(invitation => `
+    <div class="flex items-center justify-between border-b py-3 text-sm"><div><b>${escapeHtml(invitation.name || invitation.email)}</b> · ${escapeHtml(invitation.email)}<br>
+    <span class="text-slate-500">${escapeHtml(invitation.role || '')} · ${escapeHtml(invitation.department || '')} · expires ${fmtDate(invitation.expiresAt)}</span></div>
+    <div class="flex gap-2"><button data-inv="resend" data-id="${escapeHtml(invitation.id)}" class="action-btn text-blue-600">Resend</button><button data-inv="revoke" data-id="${escapeHtml(invitation.id)}" class="action-btn text-red-600">Revoke</button></div></div>`).join('') || '<p class="text-sm text-slate-500">No pending invitations.</p>');
+  box.onclick = async event => {
+    const button = event.target.closest('[data-inv]');
+    if (!button) return;
+    try {
+      if (button.dataset.inv === 'resend') await adminApi(`/rbac/invitations/${button.dataset.id}/resend`, { method: 'POST' });
+      else await adminApi('/rbac/invitations/' + button.dataset.id, { method: 'DELETE' });
+      showToast('Done');
+      await renderInvites();
+    } catch (error) {
+      showToast(error.message, 'error');
+    }
+  };
 }
 
 function attachMatrixEvents() {
@@ -795,6 +829,7 @@ async function initializeRolesPermissionsPage(skipLoad) {
   showDangerWarning();
   attachInlineActions();
   attachMatrixEvents();
+  renderInvites().catch(error => showToast(error.message, 'error'));
 }
 
 window.initializeRolesPermissionsPage = initializeRolesPermissionsPage;

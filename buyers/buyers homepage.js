@@ -4,7 +4,9 @@ window.addEventListener('DOMContentLoaded', async () => {
   const _cache = new Map();
   let cart = JSON.parse(localStorage.getItem('cart')) || [];
   let cachedCategories = null;
-  let flashCountdownInterval = null;
+  const naira = n => '₦' + Number(n || 0).toLocaleString('en-NG');
+  const FALLBACK = '../images/marketplace.png';
+  let homeData = null, heroTimer = null, flashTimer = null;
   const featuredStoreImpressionsStarted = new Set();
   const featuredStoreImpressionRequestIds = new Map();
   let featuredStoreObserver = null;
@@ -60,19 +62,15 @@ window.addEventListener('DOMContentLoaded', async () => {
       badge.style.display = 'none';
     }
   };
-  let flashRefreshInterval = null;
-
   function escapeHtml(t) {
     if (!t) return '';
     return String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"}[c]));
   }
 
+  const E = escapeHtml;
+
   function normCat(s) {
     return s ? String(s).toLowerCase().replace(/\s+/g,' ').trim() : '';
-  }
-
-  function isInStock(product) {
-    return parseInt(product?.stock_quantity) > 0;
   }
 
   function formatMs(ms) {
@@ -250,7 +248,7 @@ window.addEventListener('DOMContentLoaded', async () => {
 
     btn.disabled = true;
     const name = (card.querySelector('.product-name,h3,h4')?.textContent || '').trim();
-    const price = parseFloat((card.querySelector('.price')?.textContent || '').replace(/[^\d.]/g,'')) || 0;
+    const price = +card.dataset.price || parseFloat((card.querySelector('.price')?.textContent || '').replace(/[^\d.]/g,'')) || 0;
     const image = card.querySelector('img')?.src || '';
     const orig = btn.textContent;
 
@@ -329,27 +327,22 @@ async function toggleWishlist(btn) {
   }
 }
 
-  function renderCard(p, cls='product-card') {
-  const img = p.main_image_url||p.image||'marketplace.png';
-  const price = typeof p.price==='number' ? p.price.toFixed(2) : p.price;
-  const cat = normCat(p.category||p.category_name||'');
-  const inStock = isInStock(p);
-  return `<div class="${cls}" data-product-id="${p.id}" data-category="${cat}">
-    <div class="prod-img-wrap" style="position:relative">
-      <img src="${img}" alt="${escapeHtml(p.name)}" loading="lazy" decoding="async" width="300" height="300">
-      <button class="prod-wish-btn" data-id="${p.id}" title="Add to wishlist" style="position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,0.9);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px;color:#94a3b8;z-index:2"><i class="far fa-heart"></i></button>
-    </div>
-    <div class="product-info"><div class="product-name">${escapeHtml(p.name)}</div>
-    <div class="meta"><div class="price">₦${price}</div></div></div>
-    <button class="add-to-cart" ${inStock ? '' : 'disabled'}>${inStock ? 'Add to Cart' : 'Out of stock'}</button></div>`;
-}
+  const imgTag = (src, alt, cls = '') => `<img ${cls ? `class="${E(cls)}"` : ''} src="${E(src || FALLBACK)}" alt="${E(alt)}" loading="lazy" width="300" height="300" onerror="this.onerror=null;this.src='${FALLBACK}'">`;
+  const priceHtml = product => `${naira(product.price)}${product.oldPrice ? ` <span style="text-decoration:line-through;font-size:11px;color:#9ca3af">${naira(product.oldPrice)}</span>` : ''}`;
+  const normalize = product => ({ id: product.id, name: product.name, image: product.main_image_url, price: +product.price, oldPrice: null, category: '' });
+
+  function renderCard(product) {
+    return `<div class="product-card" data-product-id="${E(product.id)}" data-price="${product.price}" data-category="${E(normCat(product.category))}">
+      <div class="prod-img-wrap" style="position:relative">${imgTag(product.image, product.name)}
+        <button class="prod-wish-btn" data-id="${E(product.id)}" title="Add to wishlist" style="position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.9);border:none;cursor:pointer;color:#94a3b8;z-index:2"><i class="far fa-heart"></i></button></div>
+      <div class="product-info"><div class="product-name">${E(product.name)}</div><div class="meta"><div class="price">${priceHtml(product)}</div></div></div>
+      <button class="add-to-cart">Add to Cart</button></div>`;
+  }
 
   async function getCategories() {
     if (cachedCategories) return cachedCategories;
-    try {
-      const d = await cachedFetch(`${API}/categories`, 30 * 60 * 1000);
-      cachedCategories = d.data || [];
-    } catch(e) { cachedCategories = []; }
+    const d = await cachedFetch(`${API}/categories`, 30 * 60 * 1000);
+    cachedCategories = d.data || [];
     return cachedCategories;
   }
 
@@ -391,139 +384,144 @@ function makeFloatingList(btn, items) {
     list.style.display = 'none';
   }
 }
-  function buildCategoryDropdown(containerId, label, linkTemplate) {
-  const wrap = document.getElementById(containerId);
-  if (!wrap) return;
-  wrap.innerHTML = `<button id="${containerId}-btn" style="background:#F97316;color:white;border:none;padding:8px 16px;border-radius:20px;cursor:pointer;font-size:14px;display:flex;align-items:center;gap:6px">${label} <span style="font-size:10px">▼</span></button>`;
-  const btn = document.getElementById(`${containerId}-btn`);
-  btn.addEventListener('click', e => {
-    e.stopPropagation();
-    getCategories().then(cats => {
-      const html = cats.map(c => `<a href="${linkTemplate.replace('{id}',c.id)}" style="display:flex;align-items:center;gap:10px;padding:10px 14px;text-decoration:none;color:#333;border-bottom:1px solid #f0f0f0;font-size:14px" onmouseover="this.style.background='#fff7ed'" onmouseout="this.style.background=''">${catIcons[c.name]||'📦'} ${c.name}</a>`).join('');
-      makeFloatingList(btn, html);
-    });
-  });
-}
-  function buildFilterDropdown(sectionId, section, loadFn) {
-  const wrap = document.getElementById(sectionId);
-  if (!wrap) return;
-  const allBtn = wrap.querySelector('[data-category="all"]');
-  if (!allBtn) return;
-  const dropBtn = document.createElement('button');
-  dropBtn.className = 'filter-btn';
-  dropBtn.innerHTML = 'Category <span style="font-size:10px">▼</span>';
-  wrap.appendChild(dropBtn);
-
-  allBtn.addEventListener('click', () => { allBtn.classList.add('active'); dropBtn.classList.remove('active'); loadFn(); });
-
-  dropBtn.addEventListener('click', e => {
-    e.stopPropagation();
-    getCategories().then(cats => {
-      const html = cats.map(c => `<div data-cat="${normCat(c.name)}" style="padding:10px 14px;cursor:pointer;font-size:14px;border-bottom:1px solid #f0f0f0;display:flex;align-items:center;gap:8px" onmouseover="this.style.background='#fff7ed'" onmouseout="this.style.background=''">${catIcons[c.name]||'📦'} ${c.name}</div>`).join('');
-      makeFloatingList(dropBtn, html);
-      document.getElementById('floating-cat-list').querySelectorAll('[data-cat]').forEach(item => {
-        item.addEventListener('click', () => {
-          document.getElementById('floating-cat-list').style.display = 'none';
-          dropBtn.classList.add('active'); allBtn.classList.remove('active');
-          const cat = item.dataset.cat;
-          const grid = document.querySelector(`.${section}-grid`);
-          if (!grid) return;
-          const cards = grid.querySelectorAll('.product-card');
-          let found = 0;
-          cards.forEach(card => { const show = normCat(card.dataset.category||'')=== cat; card.style.display=show?'':'none'; if(show)found++; });
-          if (!found) {
-            grid.innerHTML = `<div style="grid-column:1/-1;padding:20px;color:#666;text-align:center">Loading...</div>`;
-            cachedFetch(`${API}/products?limit=100`, 5 * 60 * 1000).then(d=>{
-              const items=(d.data||[]).filter(p=>normCat(p.category||p.category_name||'')=== cat);
-              grid.innerHTML = items.length ? items.map(p=>renderCard(p)).join('') : `<div style="grid-column:1/-1;padding:20px;color:#666;text-align:center">No products found</div>`;
-              attachCardClicks(grid); attachCartListeners();
-            });
-          }
+  function buildFilterDropdown(sectionId, section, restore) {
+    const wrap = document.getElementById(sectionId);
+    const allButton = wrap?.querySelector('[data-category="all"]');
+    if (!allButton) return;
+    const dropdownButton = document.createElement('button');
+    dropdownButton.className = 'filter-btn';
+    dropdownButton.innerHTML = 'Category <span style="font-size:10px">▼</span>';
+    wrap.appendChild(dropdownButton);
+    allButton.onclick = () => {
+      allButton.classList.add('active');
+      dropdownButton.classList.remove('active');
+      restore();
+    };
+    dropdownButton.onclick = event => {
+      event.stopPropagation();
+      getCategories().then(categories => {
+        makeFloatingList(dropdownButton, categories.map(category => `<div data-id="${E(category.id)}" style="padding:10px 14px;cursor:pointer;font-size:14px;border-bottom:1px solid #f0f0f0">${catIcons[category.name] || '📦'} ${E(category.name)}</div>`).join(''));
+        document.querySelectorAll('#floating-cat-list [data-id]').forEach(item => {
+          item.onclick = async () => {
+            document.getElementById('floating-cat-list').style.display = 'none';
+            dropdownButton.classList.add('active');
+            allButton.classList.remove('active');
+            try {
+              const response = await cachedFetch(`${API}/categories/${encodeURIComponent(item.dataset.id)}/products?limit=12`, 120000);
+              renderGrid(`.${section}-grid`, (response.data || []).map(normalize));
+              syncWishlistHearts();
+            } catch (error) {
+              showToast('Unable to load category products.');
+              console.error('Category products request failed:', error);
+            }
+          };
         });
+      }).catch(error => {
+        showToast('Unable to load categories.');
+        console.error('Category list request failed:', error);
       });
-    });
-  });
-}
-
-  async function loadFlashProducts() {
-    const container = document.getElementById('flashProducts');
-    if (!container) return;
-    try {
-      const d = await cachedFetch(`${API}/products?limit=100`, 5 * 60 * 1000);
-      const now = Date.now();
-      const items = (d.data||[]).filter(p => {
-        if (!p.flash_start||!p.flash_end) return false;
-        const s = Date.parse(p.flash_start), e = Date.parse(p.flash_end);
-        return !isNaN(s)&&!isNaN(e)&&now>=s&&now<=e && isInStock(p);
-      });
-      const countEl = document.getElementById('countdown');
-      if (flashCountdownInterval) clearInterval(flashCountdownInterval);
-      const totalMs = items.reduce((s,p) => s+Math.max(0,Date.parse(p.flash_end)-Date.now()), 0);
-      if (countEl && totalMs > 0) {
-        let rem = totalMs;
-        countEl.textContent = formatMs(rem);
-        flashCountdownInterval = setInterval(() => {
-          rem -= 1000;
-          if (rem <= 0) { clearInterval(flashCountdownInterval); countEl.textContent=''; loadFlashProducts(); return; }
-          countEl.textContent = formatMs(rem);
-        }, 1000);
-      }
-      if (!items.length) { container.innerHTML='<p style="text-align:center;padding:20px;color:#666">No flash sales active</p>'; return; }
-      container.innerHTML = items.map(p => `<div class="flash-card" data-product-id="${p.id}">
-        <img src="${p.main_image_url||'marketplace.png'}" alt="${escapeHtml(p.name)}" loading="lazy" decoding="async" width="300" height="300">
-        <h4>${escapeHtml(p.name)}</h4>
-        <p class="price">₦${typeof p.price==='number'?p.price.toFixed(2):p.price}</p>
-        <button class="add-to-cart">Add to Cart</button></div>`).join('');
-      attachCardClicks(container); attachCartListeners();
-    } catch(e) { if(container) container.innerHTML='<p style="text-align:center;padding:20px;color:#666">Error loading</p>'; }
+    };
   }
 
-  async function loadAllProducts() {
+  const flashCard = product => `<div class="flash-card" data-product-id="${E(product.id)}" data-price="${product.price}">${imgTag(product.image, product.name)}<h4>${E(product.name)}</h4><p class="price">${priceHtml(product)}</p><button class="add-to-cart">Add to Cart</button></div>`;
+  const recCard = product => `<div class="recommended-item" data-product-id="${E(product.id)}" data-price="${product.price}">${imgTag(product.image, product.name)}<h4>${E(product.name)}</h4><p class="price">${naira(product.price)}</p><button class="add-to-cart">Add to Cart</button></div>`;
+
+  function renderGrid(selector, list, template = renderCard) {
+    const grid = document.querySelector(selector);
+    if (!grid) return;
+    grid.innerHTML = list.length ? list.map(template).join('') : '<div style="grid-column:1/-1;padding:20px;color:#666;text-align:center">No products yet</div>';
+    attachCardClicks(grid);
+  }
+
+  function applySections(sections, order) {
+    const main = document.querySelector('.main-content');
+    const footer = main.querySelector('footer');
+    order.forEach(key => {
+      const element = main.querySelector(`[data-section="${key}"]`);
+      if (element) main.insertBefore(element, footer);
+    });
+    main.querySelectorAll('[data-section]').forEach(element => {
+      element.style.display = sections[element.dataset.section] === false ? 'none' : '';
+    });
+  }
+
+  function renderHero(slides) {
+    const box = document.getElementById('heroSlides');
+    clearInterval(heroTimer);
+    box.innerHTML = slides.map((slide, index) => `<img class="slide ${index ? '' : 'active'}" style="cursor:pointer" src="${E(slide.image)}" alt="${E(slide.title || '')}" data-href="${E(slide.href || '')}">`).join('');
+    box.onclick = event => {
+      const href = event.target.dataset?.href;
+      if (href) location.href = href;
+    };
+    const elements = box.querySelectorAll('.slide');
+    let index = 0;
+    if (elements.length > 1) heroTimer = setInterval(() => {
+      elements[index].classList.remove('active');
+      index = (index + 1) % elements.length;
+      elements[index].classList.add('active');
+    }, 4000);
+  }
+
+  function renderFlash(list) {
+    const container = document.getElementById('flashProducts');
+    const countdown = document.getElementById('countdown');
+    clearInterval(flashTimer);
+    if (!list.length) {
+      container.innerHTML = '<p style="text-align:center;padding:20px;color:#666">No flash sales active</p>';
+      countdown.textContent = '';
+      return;
+    }
+    container.innerHTML = list.map(flashCard).join('');
+    attachCardClicks(container);
+    const end = Math.min(...list.map(product => Date.parse(product.flashEnd)));
+    const tick = () => {
+      const remaining = end - Date.now();
+      if (remaining <= 0) {
+        clearInterval(flashTimer);
+        countdown.textContent = '';
+        loadHome(true);
+      } else {
+        countdown.textContent = formatMs(remaining);
+      }
+    };
+    tick();
+    flashTimer = setInterval(tick, 1000);
+  }
+
+  function renderCategories(categories) {
+    document.getElementById('categoriesContainer').innerHTML = categories.map(category => `<a href="buyers-category.html?id=${E(category.id)}" class="category-card"><div class="category-icon">${catIcons[category.name] || '📦'}</div>
+      <div><div class="category-name">${E(category.name)}</div><div class="category-count">${category.product_count || 0} items</div></div></a>`).join('');
+  }
+
+  function renderBlog(posts) {
+    const wrapper = document.querySelector('.blog-cards');
+    if (!wrapper) return;
+    wrapper.innerHTML = posts.map(post => `<div class="blog-card">${imgTag(post.cover_image_url, '')}<h3>${E(post.title)}</h3><p>${E(post.excerpt || '')}</p>
+      <a href="blog details.html?slug=${encodeURIComponent(post.slug)}">Read More</a></div>`).join('');
+    const section = document.querySelector('.blog-section');
+    if (!posts.length) section.style.display = 'none';
+    else {
+      section.style.display = homeData.sections.blog === false ? 'none' : '';
+      initBlogSlider();
+    }
+  }
+
+  async function loadHome(force) {
     try {
-      const [cats, d] = await Promise.all([
-        getCategories(),
-        cachedFetch(`${API}/products?limit=40&page=1`, 3 * 60 * 1000)
-      ]);
-      console.log('Products API response:', d); // CHECK THIS IN BROWSER CONSOLE
-      let products = d.data?.data || d.data || [];
-      if (!Array.isArray(products)) products = [];
-      const bsGrid = document.querySelector('.best-selling-grid');
-      const naGrid = document.querySelector('.new-arrivals-grid');
-      const recGrid = document.querySelector('.recommended-grid');
-      const loadingHtml = `<div style="grid-column:1/-1;padding:20px;color:#666;text-align:center">Loading products...</div>`;
-      if (bsGrid) bsGrid.innerHTML = loadingHtml;
-      if (naGrid) naGrid.innerHTML = loadingHtml;
-      if (recGrid) recGrid.innerHTML = loadingHtml;
-      const inStockProducts = products.filter(isInStock);
-      const bestSellers = inStockProducts;
-      const newArrivals = inStockProducts;
-      const recommended = inStockProducts.slice(0, 12);
-      if (bsGrid) {
-        bsGrid.innerHTML = bestSellers.length
-          ? bestSellers.map(p=>renderCard(p)).join('')
-          : '<div style="grid-column:1/-1;padding:20px;color:#666;text-align:center">No products available</div>';
-        attachCardClicks(bsGrid);
-      }
+      if (force) _cache.clear();
+      homeData = (await cachedFetch(`${API}/home`, 30000)).data;
+      applySections(homeData.sections, homeData.order);
+      renderHero(homeData.hero);
+      renderFlash(homeData.flash);
+      renderCategories(homeData.categories);
+      renderGrid('.best-selling-grid', homeData.bestSellers);
+      renderGrid('.new-arrivals-grid', homeData.newArrivals);
+      renderGrid('.recommended-grid', homeData.recommended, recCard);
+      renderBlog(homeData.blog);
       syncWishlistHearts();
-      if (naGrid) {
-        naGrid.innerHTML = newArrivals.length
-          ? newArrivals.map(p=>renderCard(p)).join('')
-          : '<div style="grid-column:1/-1;padding:20px;color:#666;text-align:center">No products available</div>';
-        attachCardClicks(naGrid);
-      }
-      syncWishlistHearts();
-      if (recGrid) {
-        recGrid.innerHTML = recommended.length
-          ? recommended.map(p=>`<div class="recommended-item" data-product-id="${p.id}">
-            <img src="${p.main_image_url||'marketplace.png'}" alt="${escapeHtml(p.name)}" loading="lazy" decoding="async" width="300" height="300">
-            <h4>${escapeHtml(p.name)}</h4><p class="price">₦${typeof p.price==='number'?p.price.toFixed(2):p.price}</p>
-            <button class="add-to-cart">Add to Cart</button></div>`).join('')
-          : '<div style="grid-column:1/-1;padding:20px;color:#666;text-align:center">No recommended products available</div>';
-        attachCardClicks(recGrid);
-      }
-      syncWishlistHearts();
-      attachCartListeners();
-    } catch(e) { console.error('loadAllProducts',e); }
+    } catch (error) {
+      console.error('loadHome', error);
+    }
   }
 
   async function syncWishlistHearts() {
@@ -548,12 +546,6 @@ function makeFloatingList(btn, items) {
     }
   });
 }
-
-  async function loadCategories() {
-    const cats = await getCategories();
-    const cc = document.getElementById('categoriesContainer');
-    if (cc) cc.innerHTML = cats.map(c=>`<a href="buyers-category.html?id=${c.id}" class="category-card"><div class="category-icon">${catIcons[c.name]||'📦'}</div><div class="category-name">${c.name}</div></a>`).join('');
-  }
 
   async function loadBrands() {
     const container = document.getElementById('brandCarousel');
@@ -708,29 +700,54 @@ function makeFloatingList(btn, items) {
     });
   }
 
-  (function heroSlider() {
-    let i = 0;
-    const slides = document.querySelectorAll('.hero-slider .slide');
-    if (!slides.length) return;
-    function show() { slides.forEach((s,j) => s.classList.toggle('active',j===i)); }
-    show(); setInterval(() => { i=(i+1)%slides.length; show(); }, 3000);
-  })();
-
-  (function blogSlider() {
-    const slider = document.querySelector('.blog-cards');
-    const cards = Array.from(document.querySelectorAll('.blog-card'));
-    if (!slider||!cards.length) return;
-    cards.forEach(c => slider.appendChild(c.cloneNode(true)));
-    const w = cards[0].offsetWidth + 20;
-    let idx = 0, drag = false, startX = 0, prevT = 0, tid;
-    function slide() { slider.style.transition='transform .5s ease-in-out'; slider.style.transform=`translateX(-${idx*w}px)`; if(idx>=cards.length){setTimeout(()=>{slider.style.transition='none';slider.style.transform='translateX(0)';idx=0;},220);} }
-    tid = setInterval(()=>{idx++;slide();},4000);
-    const px = e => e.type.includes('mouse')?e.pageX:(e.touches?.[0]?.clientX||0);
-    slider.addEventListener('mousedown',e=>{clearInterval(tid);startX=px(e);drag=true;slider.style.transition='none';});
-    slider.addEventListener('mousemove',e=>{if(!drag)return;slider.style.transform=`translateX(${prevT+(px(e)-startX)}px)`;});
-    slider.addEventListener('mouseup',e=>{if(!drag)return;drag=false;const m=parseInt((slider.style.transform||'').match(/-?\d+/)?.[0]||0)-prevT;if(m<-50)idx++;else if(m>50&&idx>0)idx--;slide();prevT=-idx*w;tid=setInterval(()=>{idx++;slide();},4000);});
-    slider.addEventListener('mouseleave',()=>drag&&slider.dispatchEvent(new MouseEvent('mouseup')));
-  })();
+  function initBlogSlider() {
+    clearInterval(window._blogT);
+    let slider = document.querySelector('.blog-cards');
+    if (!slider) return;
+    const freshSlider = slider.cloneNode(true);
+    slider.replaceWith(freshSlider);
+    slider = freshSlider;
+    const cards = Array.from(slider.querySelectorAll('.blog-card'));
+    if (!cards.length) return;
+    cards.forEach(card => slider.appendChild(card.cloneNode(true)));
+    const width = cards[0].offsetWidth + 16;
+    let index = 0, dragging = false, startX = 0, previousTranslate = 0, tid;
+    function slide() {
+      slider.style.transition = 'transform .5s ease-in-out';
+      slider.style.transform = `translateX(-${index * width}px)`;
+      if (index >= cards.length) {
+        setTimeout(() => {
+          slider.style.transition = 'none';
+          slider.style.transform = 'translateX(0)';
+          index = 0;
+        }, 220);
+      }
+    }
+    const tick = () => { index++; slide(); };
+    tid = window._blogT = setInterval(tick, 4000);
+    const pointerX = event => event.type.includes('mouse') ? event.pageX : (event.touches?.[0]?.clientX || 0);
+    slider.addEventListener('mousedown', event => {
+      clearInterval(window._blogT);
+      startX = pointerX(event);
+      dragging = true;
+      slider.style.transition = 'none';
+    });
+    slider.addEventListener('mousemove', event => {
+      if (!dragging) return;
+      slider.style.transform = `translateX(${previousTranslate + pointerX(event) - startX}px)`;
+    });
+    slider.addEventListener('mouseup', event => {
+      if (!dragging) return;
+      dragging = false;
+      const movement = parseInt((slider.style.transform || '').match(/-?\d+/)?.[0] || 0) - previousTranslate;
+      if (movement < -50) index++;
+      else if (movement > 50 && index > 0) index--;
+      slide();
+      previousTranslate = -index * width;
+      tid = window._blogT = setInterval(tick, 4000);
+    });
+    slider.addEventListener('mouseleave', () => dragging && slider.dispatchEvent(new MouseEvent('mouseup')));
+  }
 
   (function flashScrollBtns() {
     const fc = document.querySelector('.flash-container');
@@ -747,14 +764,12 @@ function makeFloatingList(btn, items) {
     });
   })();
 
-  buildCategoryDropdown('categoriesContainer', 'All Categories', 'buyers-category.html?id={id}');
-  buildFilterDropdown('bestSellingFilterContainer', 'best-selling', loadAllProducts);
-  buildFilterDropdown('newArrivalsFilterContainer', 'new-arrivals', loadAllProducts);
-
-  Promise.all([loadFlashProducts(), loadAllProducts(), loadCategories(), loadBrands(), loadFollowedShops()]);
-
-  if(flashRefreshInterval) clearInterval(flashRefreshInterval);
-  flashRefreshInterval = setInterval(loadFlashProducts, 60000);
+  buildFilterDropdown('bestSellingFilterContainer', 'best-selling', () => renderGrid('.best-selling-grid', homeData?.bestSellers || []));
+  buildFilterDropdown('newArrivalsFilterContainer', 'new-arrivals', () => renderGrid('.new-arrivals-grid', homeData?.newArrivals || []));
+  loadHome().then(() => {
+    if (homeData?.sections?.featured_stores !== false) loadBrands();
+    if (homeData?.sections?.following_shops !== false) loadFollowedShops();
+  });
 
   window.addEventListener('pageshow', () => {
     syncCartFromStorage();
@@ -776,7 +791,11 @@ function makeFloatingList(btn, items) {
     if (e.key === 'followedShopsChanged') loadFollowedShopsThrottled();
   });
   window.addEventListener('cartUpdated', syncCartFromStorage);
-  window.addEventListener('beforeunload', ()=>{ clearInterval(flashCountdownInterval); clearInterval(flashRefreshInterval); });
+  window.addEventListener('beforeunload', () => {
+    clearInterval(heroTimer);
+    clearInterval(flashTimer);
+    clearInterval(window._blogT);
+  });
 
   syncCartFromStorage();
   updateCartCount();

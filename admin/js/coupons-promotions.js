@@ -117,6 +117,7 @@ function renderCouponsTable() {
       <td class="px-4 py-3">${escapeHtml(coupon.end)}</td>
       <td class="px-4 py-3"><span class="table-badge ${escapeHtml(coupon.status.toLowerCase())}">${escapeHtml(coupon.status)}</span></td>
       <td class="px-4 py-3 space-x-2">
+        <button class="table-action-btn coupon-edit" data-id="${escapeHtml(coupon.id)}">Edit</button>
         <button class="table-action-btn coupon-toggle" data-id="${escapeHtml(coupon.id)}">Toggle</button>
         <button class="table-action-btn coupon-duplicate" data-id="${escapeHtml(coupon.id)}">Duplicate</button>
         <button class="table-action-btn coupon-delete text-red-600" data-id="${escapeHtml(coupon.id)}">Delete</button>
@@ -125,6 +126,9 @@ function renderCouponsTable() {
   $('couponTableCount').textContent = `${coupons.length} coupons`;
   $('couponPagination').textContent = `Showing ${coupons.length} of ${couponsPromotionsData.coupons.length} coupons`;
 
+  $('couponsTableBody').querySelectorAll('.coupon-edit').forEach(button => {
+    button.onclick = () => couponForm(couponsPromotionsData.coupons.find(item => String(item.id) === button.dataset.id).raw);
+  });
   $('couponsTableBody').querySelectorAll('.coupon-toggle').forEach(button => {
     button.onclick = () => couponAction(button.dataset.id, 'toggle');
   });
@@ -147,11 +151,24 @@ function renderPromotionsTable() {
       <td class="px-4 py-3">${escapeHtml(promotion.budget)}</td>
       <td class="px-4 py-3">${escapeHtml(promotion.performance)}</td>
       <td class="px-4 py-3"><span class="table-badge ${escapeHtml(promotion.status.toLowerCase())}">${escapeHtml(promotion.status)}</span></td>
-      <td class="px-4 py-3"><button class="table-action-btn promotion-edit" data-id="${escapeHtml(promotion.id)}">Edit</button></td>
+      <td class="px-4 py-3 space-x-2">
+        <button class="table-action-btn promotion-edit" data-id="${escapeHtml(promotion.id)}">Edit</button>
+        <button class="table-action-btn promo-toggle" data-id="${escapeHtml(promotion.id)}">Toggle</button>
+        <button class="table-action-btn promo-del text-red-600" data-id="${escapeHtml(promotion.id)}">Delete</button>
+      </td>
     </tr>`).join('') : '<tr><td colspan="8" class="p-6 text-center">No promotions found.</td></tr>';
   $('promotionTableCount').textContent = `${promotions.length} promotions`;
   $('promotionsTableBody').querySelectorAll('.promotion-edit').forEach(button => {
     button.onclick = () => saveCampaign(couponsPromotionsData.promotions.find(item => String(item.id) === button.dataset.id));
+  });
+  $('promotionsTableBody').querySelectorAll('.promo-toggle').forEach(button => {
+    button.onclick = () => adminApi(`/coupons/promotions/${encodeURIComponent(button.dataset.id)}/toggle`, { method: 'POST' }).then(refreshCoupons).catch(error => showToast(error.message, 'error'));
+  });
+  $('promotionsTableBody').querySelectorAll('.promo-del').forEach(button => {
+    button.onclick = () => {
+      if (!confirm('Delete campaign?')) return;
+      adminApi('/coupons/promotions/' + encodeURIComponent(button.dataset.id), { method: 'DELETE' }).then(refreshCoupons).catch(error => showToast(error.message, 'error'));
+    };
   });
 }
 
@@ -192,63 +209,61 @@ async function couponAction(id, action) {
   }
 }
 
-async function createCoupon() {
-  const code = prompt('Code (3-30, A-Z 0-9 - _):');
-  if (!code) return;
-  const discountType = prompt('Type: percentage | fixed | free_shipping', 'percentage');
-  if (!['percentage', 'fixed', 'free_shipping'].includes(discountType)) {
-    showToast('Choose percentage, fixed, or free_shipping.', 'error');
-    return;
-  }
-  const value = discountType !== 'free_shipping' ? prompt('Value:') : '0';
-  if (value === null) return;
-  const discountValue = Number(value);
-  if (!Number.isFinite(discountValue) || discountValue < 0) {
-    showToast('Enter a valid discount value.', 'error');
-    return;
-  }
+async function couponForm(coupon) {
+  let meta;
   try {
-    await adminApi('/coupons', {
-      method: 'POST',
-      body: { code, discountType, discountValue, status: 'active' }
-    });
-    await refreshCoupons();
+    meta = await adminApi('/coupons/meta');
   } catch (error) {
     showToast(error.message, 'error');
+    return;
   }
+  formModal({
+    title: coupon ? 'Edit coupon' : 'New coupon',
+    values: coupon ? { ...coupon, startDate: dtl(coupon.startDate), endDate: dtl(coupon.endDate), status: coupon.adminStatus } : { status: 'draft', discountType: 'percentage' },
+    fields: [
+      { name: 'code', label: 'Code', required: true },
+      { name: 'discountType', label: 'Type', type: 'select', options: [['percentage', 'Percentage'], ['fixed', 'Fixed amount'], ['free_shipping', 'Free shipping']] },
+      { name: 'discountValue', label: 'Value', type: 'number', step: '0.01' },
+      { name: 'maxDiscount', label: 'Max discount ₦ (percentage only)', type: 'number' },
+      { name: 'minOrderAmount', label: 'Min order ₦', type: 'number' },
+      { name: 'usageLimit', label: 'Total uses (0 = unlimited)', type: 'number' },
+      { name: 'perUserLimit', label: 'Per-user limit (0 = unlimited)', type: 'number' },
+      { name: 'startDate', label: 'Starts', type: 'datetime-local' },
+      { name: 'endDate', label: 'Ends', type: 'datetime-local' },
+      { name: 'status', label: 'Status', type: 'select', options: ['draft', 'active', 'disabled'] },
+      { name: 'campaignId', label: 'Campaign', type: 'select', options: [['', 'None'], ...meta.campaigns.map(item => [item.id, item.name])] },
+      { name: 'description', label: 'Description', type: 'textarea' }
+    ],
+    onSubmit: async values => {
+      values.startDate = iso(values.startDate);
+      values.endDate = iso(values.endDate);
+      await adminApi(coupon ? '/coupons/' + coupon.id : '/coupons', { method: coupon ? 'PUT' : 'POST', body: values });
+      refreshCoupons();
+    }
+  });
 }
 
-async function saveCampaign(promotion) {
-  const name = prompt('Campaign name:', promotion?.raw.name || '');
-  if (!name) return;
-  const audience = prompt('Audience:', promotion?.raw.audience || 'all');
-  if (!audience) return;
-  const startDate = prompt('Start date (YYYY-MM-DD):', promotion?.raw.startDate || '');
-  if (!startDate) return;
-  const endDate = prompt('End date (YYYY-MM-DD):', promotion?.raw.endDate || '');
-  if (!endDate) return;
-  const budgetValue = prompt('Budget:', String(promotion?.raw.budget ?? '0'));
-  if (budgetValue === null) return;
-  const budget = Number(budgetValue);
-  if (!Number.isFinite(budget) || budget < 0) {
-    showToast('Enter a valid campaign budget.', 'error');
-    return;
-  }
-  const status = prompt('Status: active | scheduled | draft', promotion?.raw.status || 'active');
-  if (status === null) return;
-  if (!['active', 'scheduled', 'draft'].includes(status)) {
-    showToast('Choose active, scheduled, or draft.', 'error');
-    return;
-  }
-  try {
-    await adminApi(promotion ? `/coupons/promotions/${encodeURIComponent(promotion.id)}` : '/coupons/promotions', {
-      method: promotion ? 'PUT' : 'POST',
-      body: { name, audience, startDate, endDate, budget, status }
-    });
-    await refreshCoupons();
-  } catch (error) {
-    showToast(error.message, 'error');
-  }
+function saveCampaign(promotion) {
+  const campaign = promotion?.raw;
+  formModal({
+    title: campaign ? 'Edit campaign' : 'New campaign',
+    values: campaign ? { ...campaign, startDate: dtl(campaign.startDate), endDate: dtl(campaign.endDate), status: campaign.adminStatus } : { audience: 'all', status: 'draft' },
+    fields: [
+      { name: 'name', label: 'Name', required: true },
+      { name: 'description', label: 'Description', type: 'textarea' },
+      { name: 'audience', label: 'Audience', type: 'select', options: [['all', 'Everyone'], ['new_buyers', 'New buyers'], ['returning_buyers', 'Returning buyers']] },
+      { name: 'budget', label: 'Budget ₦ (0 = unlimited)', type: 'number' },
+      { name: 'startDate', label: 'Starts', type: 'datetime-local' },
+      { name: 'endDate', label: 'Ends', type: 'datetime-local' },
+      { name: 'status', label: 'Status', type: 'select', options: ['draft', 'active', 'disabled'] }
+    ],
+    onSubmit: async values => {
+      values.startDate = iso(values.startDate);
+      values.endDate = iso(values.endDate);
+      await adminApi(campaign ? `/coupons/promotions/${campaign.id}` : '/coupons/promotions', { method: campaign ? 'PUT' : 'POST', body: values });
+      refreshCoupons();
+    }
+  });
 }
 
 async function refreshCoupons() {
@@ -271,7 +286,7 @@ async function initializeCouponsPromotionsPage() {
     element.onchange = renderCouponsTable;
   });
   $('refreshCouponsBtn').onclick = refreshCoupons;
-  $('createCouponBtn').onclick = createCoupon;
+  $('createCouponBtn').onclick = () => couponForm();
   $('createCampaignBtn').onclick = () => saveCampaign(null);
   $('resetCouponFilters').onclick = () => {
     filterIds.forEach(id => { $(id).value = id === 'couponTypeFilter' || id === 'statusFilter' || id === 'sellerFilter' ? 'all' : ''; });
