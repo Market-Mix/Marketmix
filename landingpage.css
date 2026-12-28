@@ -1293,8 +1293,10 @@
 }
     
     /* ====== Footer ====== */
-    footer{background:#071025;color:#cbd5e1;padding:36px 16px;margin-top:auto;padding-left:var(--safe-left);padding-right:var(--safe-right);padding-bottom:calc(36px + var(--safe-bottom))}
-    .footer-grid{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:1fr;gap:28px}
+    footer{display:flex;flex-direction:column;background:#071025;color:#cbd5e1;padding:36px 16px;margin-top:auto;padding-left:var(--safe-left);padding-right:var(--safe-right);padding-bottom:calc(36px + var(--safe-bottom))}
+    .footer-grid{width:100%;max-width:1200px;margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:start;gap:clamp(24px,4vw,48px)}
+    .footer-col{display:flex;flex-direction:column;min-width:0}
+    .footer-bottom{display:flex;align-items:center;justify-content:center;width:100%;max-width:1200px;margin:24px auto 0;padding-top:20px;border-top:1px solid rgba(255,255,255,0.1);color:#94a3b8;font-size:0.9rem;text-align:center}
     .footer-col h3{color:var(--accent);margin-bottom:12px;font-size:clamp(1rem, 2.5vw, 1.1rem)}
     .footer-col p{line-height:1.6;color:#94a3b8;font-size:clamp(0.9rem, 2vw, 0.95rem)}
     .footer-col ul{list-style:none;padding:0;margin-top:12px}
@@ -1313,6 +1315,7 @@
       .hero-card{max-width:calc(100% - 32px)}
       .best-selling-grid{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
       .new-arrivals-grid{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+      .footer-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 32px}
     }
     
     @media (max-width:768px){
@@ -1336,7 +1339,7 @@
       .section h2{font-size:1.3rem;margin-bottom:14px}
       
     
-      .footer-grid{grid-template-columns:1fr;gap:20px}
+      .footer-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 24px}
       .back-to-top{width:45px;height:45px;font-size:1.1rem}
     }
     
