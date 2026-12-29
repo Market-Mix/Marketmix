@@ -344,6 +344,7 @@
 
   <footer>&copy; 2025 MarketMix. All Rights Reserved.</footer>
 
+  <script src="../shared/notification-modal.js"></script>
   <script>
     window.API_BASE_URL = window.API_BASE_URL || 'https://marketmix-backend.onrender.com/api';
     let notifications = [];
@@ -367,26 +368,6 @@
       errorDiv.innerText = message;
       errorDiv.style.display = 'block';
       setTimeout(() => { errorDiv.style.display = 'none'; }, 5000);
-    }
-
-    async function markAllNotificationsReadOnVisit() {
-      const token = checkAuth();
-      if (!token) return;
-      try {
-        const response = await fetch(`${window.API_BASE_URL}/notifications/read-all`, {
-          method: 'PUT',
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json'
-          }
-        });
-        if (!response.ok) {
-          const errorData = await response.json().catch(() => ({}));
-          console.warn('Failed to mark all notifications as read on visit:', errorData.message);
-        }
-      } catch (error) {
-        console.error('Error auto-marking notifications as read:', error);
-      }
     }
 
     function timeAgo(dateString) {
@@ -454,85 +435,36 @@
     }
 
     function renderNotifications(list) {
-      const container = document.getElementById('notifList');
-      const emptyState = document.getElementById('emptyState');
-      container.innerHTML = '';
-      if (list.length === 0) {
-        emptyState.style.display = 'block';
-        container.style.display = 'none';
-        return;
-      }
-      emptyState.style.display = 'none';
-      container.style.display = 'flex';
-
+      const box = document.getElementById('notifList');
+      box.innerHTML = '';
+      box.style.display = list.length ? 'flex' : 'none';
+      document.getElementById('emptyState').style.display = list.length ? 'none' : 'block';
+      const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
       list.forEach(n => {
         const el = document.createElement('div');
         el.className = 'notif' + (n.isRead ? '' : ' unread');
-        el.style.cursor = 'pointer';
-        const iconClass = getNotifIcon(n.type);
-        const typeClass = 'success';
-
         el.innerHTML = `
-          <div class="notif-icon ${typeClass}">
-            <i class="fas ${iconClass}"></i>
-          </div>
+          ${n.bannerUrl ? `<img src="${esc(n.bannerUrl)}" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:8px">` : '<div class="notif-icon info"><i class="fas fa-bell"></i></div>'}
           <div class="meta">
-            <div class="notif-title">${n.title}</div>
-            <div class="notif-message">${n.message}</div>
+            <div class="notif-title">${esc(n.title)}</div>
+            <div class="notif-message" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(n.message)}</div>
             <div class="time">${timeAgo(n.createdAt)}</div>
           </div>
-          <div class="notif-actions">
-            <button class="btn" onclick="toggleRead('${n.id}', ${n.isRead})">
-              <i class="fas ${n.isRead ? 'fa-envelope' : 'fa-envelope-open'}"></i>
-              ${n.isRead ? 'Unread' : 'Read'}
-            </button>
-            <button class="btn" onclick="removeNotif('${n.id}')">
-              <i class="fas fa-trash"></i> Remove
-            </button>
-          </div>
-        `;
-        
-        // Add click handler to navigate to the notification link (normalize link to avoid 404s)
-        el.addEventListener('click', function(e) {
-          if (e.target.closest('.notif-actions')) {
-            e.stopPropagation();
-            return;
-          }
-
-          function normalizeSellerLink(rawLink) {
-            if (!rawLink) return null;
-            let link = String(rawLink).trim();
-            // Replace backslashes with slashes and normalize the path if it contains encoded characters
-            link = link.replace(/\\/g, '/');
-            try {
-              link = decodeURI(link);
-            } catch (decodeError) {
-              // ignore invalid URI sequences
-            }
-            // If already absolute URL, use it directly
-            if (/^https?:\/\//i.test(link)) return link;
-            // For relative/root paths, return as-is to preserve proper navigation
-            return link;
-          }
-
-          if (n.link) {
-            try {
-              const target = normalizeSellerLink(n.link);
-              if (target) {
-                // Use relative path navigation for static files
-                window.location.href = target.startsWith('/') ? target : './' + target;
-              }
-            } catch (linkErr) {
-              console.error('Invalid notification link:', n.link, linkErr);
-              // fallback to raw link
-              if (n.link) {
-                window.location.href = n.link.startsWith('/') ? n.link : './' + n.link;
-              }
-            }
+          <div class="notif-actions"><button class="btn"><i class="fas fa-trash"></i> Remove</button></div>`;
+        el.querySelector('button').onclick = e => {
+          e.stopPropagation();
+          removeNotif(n.id);
+        };
+        el.onclick = () => openNotification(n, {
+          apiBase: window.API_BASE_URL,
+          token: checkAuth(),
+          onRead: () => {
+            el.classList.remove('unread');
+            const badge = document.getElementById('unreadBadge');
+            updateUnreadBadge(Math.max(0, Number(badge.innerText) - 1));
           }
         });
-        
-        container.appendChild(el);
+        box.appendChild(el);
       });
     }
 
@@ -659,8 +591,7 @@
       });
     });
 
-    document.addEventListener('DOMContentLoaded', async () => {
-      await markAllNotificationsReadOnVisit();
+    document.addEventListener('DOMContentLoaded', () => {
       fetchNotifications();
     });
 

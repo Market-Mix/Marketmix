@@ -403,6 +403,7 @@
     &copy; 2025 MarketMix. All Rights Reserved.
   </footer>
 
+  <script src="../shared/notification-modal.js"></script>
   <script>
 function getToken() {
   return localStorage.getItem('buyer_token') || localStorage.getItem('token') || '';
@@ -558,82 +559,14 @@ function getToken() {
           </div>
         `;
         
-        // Add click handler to navigate to the notification link
-        el.addEventListener('click', function(e) {
-          if (e.target.closest('.notif-actions')) {
-            e.stopPropagation();
-            return;
-          }
-
-          // Determine target link: prefer stored link, otherwise fallback by type
-          const typeFallbacks = {
-            wishlist: '/buyers/buyers%20wishlist.html',
-            cart: '/buyers/cart.html',
-            account: '/buyers/buyers%20homepage.html',
-            order: '/buyers/purchase%20history.html',
-            refund: '/buyers/buyers%20return%20report.html',
-            follow: '/buyers/following-shops.html'
-          };
-
-          function normalizeNotificationLink(rawLink) {
-            let link = String(rawLink || '').trim().replace(/\\/g, '/').replace(/\s+/g, '%20');
-            if (!link) {
-              return typeFallbacks[n.type] || '/';
-            }
-
-            // Keep already absolute URLs unchanged
-            if (/^https?:\/\//i.test(link)) {
-              return link;
-            }
-
-            const lowerLink = link.toLowerCase();
-            if (lowerLink === 'dashboard' || lowerLink === '/dashboard') {
-              return typeFallbacks.account;
-            }
-
-            // Special-case wishlist page paths to the actual filepath with encoded space
-            if (/^(?:\/)?(?:buyers\/)?buyers(?:%20|\s)wishlist\.html(?:\?.*)?$/i.test(link)
-             || /^(?:\/)?(?:buyers\/)?wishlist\.html(?:\?.*)?$/i.test(link)
-             || /^wishlist\.html(?:\?.*)?$/i.test(link)) {
-              return '/buyers/buyers%20wishlist.html';
-            }
-
-            // Special-case store page paths to the real buyers store page
-            if (/^(?:\/)?(?:buyers\/)?store-id\.html/i.test(link)) {
-              return '/buyers/store-id.html' + (link.includes('?') ? link.slice(link.indexOf('?')) : '');
-            }
-
-            // Keep root-relative longer folder paths unchanged
-            if (/^(buyers|sellers|admin)\//i.test(link)) {
-              return '/' + link;
-            }
-
-            if (/^(buyers|sellers|admin)(?: |%20)/i.test(link)) {
-              return '/' + link;
-            }
-
-            if (link.startsWith('/')) {
-              return link;
-            }
-
-            return '/buyers/' + link;
-          }
-
-          let raw = normalizeNotificationLink(n.link || '');
-          if (!raw) raw = typeFallbacks[n.type] || '/';
-
-          try {
-            if (/^https?:\/\//i.test(raw)) {
-              window.location.href = raw;
-              return;
-            }
-
-            // Use relative path navigation to avoid %20 encoding issues with static files
-            window.location.href = raw.startsWith('/') ? raw : '/' + raw;
-          } catch (linkErr) {
-            console.error('Invalid notification link:', raw, linkErr);
-          }
-        });
+        el.onclick = event => {
+          if (event.target.closest('.notif-actions')) return;
+          openNotification(n, {
+            apiBase: window.API_BASE_URL || 'https://marketmix-backend.onrender.com/api',
+            token: checkAuth(),
+            onRead: () => el.classList.remove('unread')
+          });
+        };
         
         container.appendChild(el);
       });
@@ -832,8 +765,6 @@ setInterval(() => {
       const buyerId = window.getBuyerId?.();
       if (buyerId) {
         await window.NotificationManager?.init(buyerId);
-        // Mark all notifications as read when opening notifications page
-        await window.NotificationManager?.markAllAsRead?.(buyerId);
       }
     });
   </script>

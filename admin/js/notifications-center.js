@@ -157,6 +157,16 @@
       }
       body.scheduled_for = scheduledFor.toISOString();
     }
+    const file = $('notifBannerInput').files[0];
+    if (file) {
+      const fd = new FormData();
+      fd.append('file', file);
+      try {
+        body.banner_url = (await adminApi('/notifications/banner-upload', { method: 'POST', body: fd })).url;
+      } catch (e) {
+        return showToast(e.message, 'error');
+      }
+    }
     try {
       await adminApi('/notifications', { method: 'POST', body });
       showToast(action === 'draft' ? 'Draft saved' : action === 'send' ? 'Sending' : 'Scheduled');
