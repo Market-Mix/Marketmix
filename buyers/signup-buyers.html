@@ -7,7 +7,6 @@
    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 80'%3E%3Ctext x='10' y='58' font-family='system-ui' font-weight='700' font-size='52' letter-spacing='-1.5px'%3E%3Ctspan fill='%23000000'%3Emarket%3C/tspan%3E%3Ctspan fill='%23ea580c'%3Emix%3C/tspan%3E%3C/text%3E%3C/svg%3E">
     <link rel="stylesheet" href="login for buyers.css">
     <link rel="stylesheet" href="../shared/notifications.css">
-    <script src="https://accounts.google.com/gsi/client" async defer></script> 
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" integrity="sha512-z3gLpd7yknf1YoNbCzqRKc4qyor8gaKU1qmn+CShxbuBusANI9QpRohGBreCFkKxLhei6S9CQXFEbbKuqLg0DA==" crossorigin="anonymous" referrerpolicy="no-referrer">
     <style>
         :root {
@@ -177,10 +176,6 @@ h2 {
         font-size: 15px;
     }
 
-    #google-signin-container {
-        transform: scale(0.95);
-        transform-origin: center;
-    }
 }
 
 @media (max-width: 360px) {
@@ -192,6 +187,27 @@ h2 {
         font-size: 19px;
     }
 }
+
+*{box-sizing:border-box}
+body{padding:8px;min-height:100dvh}
+.login-container{margin:0 auto;padding:16px 24px;min-height:0}
+.logo-container{margin:0}
+.marketmix-logo{width:130px;height:32px}
+h2{font-size:20px;margin:2px 0}
+.subtitle{margin:0 0 10px}
+.input-row{display:flex;flex-direction:row;gap:10px}
+.input-row .input-group{flex:1;min-width:0}
+.input-group,.input-row .input-group{margin-bottom:8px}
+.input-group label{margin-bottom:3px}
+.input-group input{padding:8px 12px}
+.password-toggle{top:24px}
+.password-strength:not(.active),.password-hint:not(.active){display:none}
+.terms-checkbox{font-size:12px;margin:6px 0}
+.login-btn{padding:10px}
+.or{margin:10px 0}
+.social-login{margin:0}
+.signup-link{margin:10px 0 0}
+@media(max-width:480px){body{padding:0}.login-container{padding:12px 16px}.input-group input{font-size:16px;padding:8px 10px}}
     </style>
 </head>
 <body>
@@ -264,6 +280,8 @@ h2 {
         </form>
     </div>
 
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <script src="../shared/google-auth.js"></script>
     <script>
 function getToken() {
   return localStorage.getItem('buyer_token') || localStorage.getItem('token') || '';
@@ -273,7 +291,6 @@ function getToken() {
         // CONFIGURATION
         // =====================================================
         const API_BASE_URL = 'https://marketmix-backend.onrender.com/api';
-        const GOOGLE_CLIENT_ID = '849940344676-n4kcsnk7ueqj3jlnbfm51nts7csg915r.apps.googleusercontent.com'; // Replace with your actual Google Client ID
         
         console.log('🚀 MarketMix Signup - API Base URL:', API_BASE_URL);
 
@@ -679,105 +696,10 @@ function getToken() {
             console.log('✅ Validation initialized successfully');
         });
 
-        // =====================================================
-        // GOOGLE SIGN-IN (Placeholder)
-        // =====================================================
-        // To enable Google Sign-In:
-        // 1. Get your Google Client ID from https://console.cloud.google.com/
-        // 2. Replace GOOGLE_CLIENT_ID at the top of this file
-        // 3. Uncomment the code below
-        
-        
-       // Wait for Google script to actually load before initializing
-function initGoogleSignIn() {
-    if (!window.google || !window.google.accounts) {
-        return setTimeout(initGoogleSignIn, 200); // retry until script loads
-    }
-    window.google.accounts.id.initialize({
-        client_id: GOOGLE_CLIENT_ID,
-        callback: handleGoogleSignIn,
-        auto_select: false
-    });
-   window.google.accounts.id.renderButton(
-    document.getElementById('google-signin-container'),
-    { theme: 'outline', size: 'large', width: Math.min(320, window.innerWidth - 80), text: 'signup_with' }
-       );
-    console.log('✅ Google Sign-In initialized');
-}
-initGoogleSignIn();
-
-        async function handleGoogleSignIn(response) {
-            console.log('🔐 Google Sign-In initiated');
-            showLoading(true);
-            
-            try {
-                const token = response.credential;
-                const decoded = parseJwt(token);
-                
-                const signupData = {
-                    firstName: decoded.given_name || '',
-                    lastName: decoded.family_name || '',
-                    email: decoded.email,
-                    googleId: decoded.sub,
-                    role: 'buyer'
-                };
-
-                const apiResponse = await fetch(`${API_BASE_URL}/auth/google-register`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(signupData)
-                });
-
-                const data = await apiResponse.json();
-                showLoading(false);
-
-                if (apiResponse.ok && data.status === 'success') {
-                    storeAuthData(data.data.user, data.data.token);
-                    showAlert('success', 'Signed up with Google! Redirecting...');
-                    try {
-                        await (async function(){
-                            const wishlist = JSON.parse(localStorage.getItem('wishlist')||'[]');
-                            if (!Array.isArray(wishlist) || wishlist.length === 0) return;
-                            const token = localStorage.getItem('token');
-                            if (!token) return;
-                            for (const item of wishlist) {
-                                try { await fetch(`${API_BASE_URL}/wishlist/add`, { method: 'POST', headers: { 'Content-Type':'application/json', 'Authorization': `Bearer ${token}` }, body: JSON.stringify({ product_id: item.id }) }); } catch(e) {}
-                            }
-                        })();
-                    } catch(e) { console.warn('merge failed', e); }
-                    setTimeout(async () => {
-                        const target = localStorage.getItem('after_login_redirect') || localStorage.getItem('post_login_redirect') || '/buyers/buyers%20homepage.html';
-                        try { localStorage.removeItem('after_login_redirect'); } catch (e) {}
-                        try { localStorage.removeItem('post_login_redirect'); } catch (e) {}
-                        try {
-                            const ctx = JSON.parse(localStorage.getItem('post_auth_return_context') || 'null');
-                            localStorage.removeItem('post_auth_return_context');
-                            if (ctx?.productId) {
-                                await resumeCartFlow(data.data?.token || localStorage.getItem('token'), ctx.productId);
-                            }
-                        } catch (e) {
-                            console.warn('resumeCartFlow failed:', e);
-                        }
-                        window.location.href = target;
-                    }, 1500);
-                } else {
-                    showAlert('error', getUserFriendlyError(data.message));
-                }
-            } catch (error) {
-                console.error('❌ Google sign-in error:', error);
-                showLoading(false);
-                showAlert('error', 'Google Sign-In failed. Please try again.');
-            }
-        }
-
-        function parseJwt(token) {
-            const base64Url = token.split('.')[1];
-            const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-            const jsonPayload = decodeURIComponent(atob(base64).split('').map(c => {
-                return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
-            }).join(''));
-            return JSON.parse(jsonPayload);
-        }
+        initGoogleAuth({
+            role: 'buyer', intent: 'signup',
+            onSuccess: finishBuyer, onError: m => showAlert('error', m)
+        });
         
     </script>
 

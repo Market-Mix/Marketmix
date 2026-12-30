@@ -50,6 +50,8 @@
         </form>
     </div>
 
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <script src="../shared/google-auth.js"></script>
     <script>
 function getToken() {
   return localStorage.getItem('buyer_token') || localStorage.getItem('token') || '';
@@ -59,7 +61,6 @@ function getToken() {
         // CONFIGURATION
         // =====================================================
         const API_BASE_URL = 'https://marketmix-backend.onrender.com/api';
-        const GOOGLE_CLIENT_ID = '849940344676-n4kcsnk7ueqj3jlnbfm51nts7csg915r.apps.googleusercontent.com';
         
         console.log('🚀 MarketMix Login - API Base URL:', API_BASE_URL);
 
@@ -178,116 +179,7 @@ function getToken() {
             
             // Auto-focus email field
             document.getElementById('email').focus();
-            
-            // Initialize Google Sign-In
-            if (window.google && window.google.accounts) {
-                try {
-                    window.google.accounts.id.initialize({
-                        client_id: GOOGLE_CLIENT_ID,
-                        callback: handleGoogleSignIn,
-                        auto_select: false
-                    });
-                    
-                    window.google.accounts.id.renderButton(
-                        document.getElementById('google-signin-container'),
-                        { 
-                            theme: 'outline', 
-                            size: 'large',
-                            text: 'signin_with',
-                            shape: 'rectangular',
-                            logo_alignment: 'left'
-                        }
-                    );
-                    console.log('✅ Google Sign-In initialized successfully');
-                } catch (error) {
-                    console.error('❌ Google Sign-In initialization error:', error);
-                }
-            } else {
-                console.warn('⚠️ Google Sign-In library not loaded yet');
-            }
         });
-
-        async function handleGoogleSignIn(response) {
-            console.log('🔐 Google Sign-In initiated');
-            showLoading(true);
-            
-            try {
-                const token = response.credential;
-                const decoded = parseJwt(token);
-                
-                console.log('📋 Google user info:', { 
-                    name: decoded.name, 
-                    email: decoded.email 
-                });
-                
-                const loginData = {
-                    email: decoded.email,
-                    googleId: decoded.sub
-                };
-
-                console.log('📤 Sending Google login request...');
-                
-                const apiResponse = await fetch(`${API_BASE_URL}/auth/google-login`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(loginData)
-                });
-
-                console.log('📥 Google login response status:', apiResponse.status);
-                const data = await apiResponse.json();
-                console.log('📥 Google login response data:', data);
-
-                showLoading(false);
-
-                if (apiResponse.ok && data.status === 'success') {
-                    if (!storeAuthData(data.data.user, data.data.token)) {
-                        showLoading(false);
-                        return;
-                    }
-                    showAlert('success', 'Logged in with Google! Redirecting...');
-                    try {
-                        await mergeGuestWishlist();
-                    } catch (e) {
-                        console.warn('Wishlist merge failed:', e);
-                    }
-                    setTimeout(async () => {
-                        const target = localStorage.getItem('after_login_redirect') || localStorage.getItem('post_login_redirect') || '/buyers/buyers%20homepage.html';
-                        try { localStorage.removeItem('after_login_redirect'); } catch (e) {}
-                        try { localStorage.removeItem('post_login_redirect'); } catch (e) {}
-                        try {
-                            const ctx = JSON.parse(localStorage.getItem('post_auth_return_context') || 'null');
-                            localStorage.removeItem('post_auth_return_context');
-                            if (ctx?.productId) {
-                                await resumeCartFlow(data.data?.token || localStorage.getItem('token'), ctx.productId);
-                            }
-                        } catch (e) {
-                            console.warn('resumeCartFlow failed:', e);
-                        }
-                        window.location.href = target;
-                    }, 1000);
-                } else {
-                    // If user doesn't exist, suggest signup
-                    if (data.message && data.message.includes('not found')) {
-                        showAlert('error', 'Account not found. Please sign up first.');
-                    } else {
-                        showAlert('error', getUserFriendlyError(data.message));
-                    }
-                }
-            } catch (error) {
-                console.error('❌ Google sign-in error:', error);
-                showLoading(false);
-                showAlert('error', 'Google Sign-In failed. Please try again.');
-            }
-        }
-
-        function parseJwt(token) {
-            const base64Url = token.split('.')[1];
-            const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-            const jsonPayload = decodeURIComponent(atob(base64).split('').map(c => {
-                return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
-            }).join(''));
-            return JSON.parse(jsonPayload);
-        }
 
         // =====================================================
         // HELPER FUNCTIONS
@@ -497,8 +389,11 @@ function getToken() {
             });
         });
 
+        initGoogleAuth({
+            role: 'buyer', intent: 'login',
+            onSuccess: finishBuyer, onError: m => showAlert('error', m)
+        });
     </script>
-    <script src="https://accounts.google.com/gsi/client" async defer></script>
 
 
       <script>

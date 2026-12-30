@@ -194,6 +194,8 @@
       height: 20px;
     }
 
+    #google-signin-container { display:flex; justify-content:center; width:100%; min-height:44px; }
+
     .divider {
       text-align: center;
       margin: 1.5rem 0;
@@ -356,15 +358,15 @@
     </form>
 
     <div class="divider">or</div>
-    <button class="btn btn-google" onclick="handleGoogleSignup()">
-      <img src="https://www.svgrepo.com/show/355037/google.svg" alt="Google Logo"> Sign up with Google
-    </button>
+    <div id="google-signin-container"></div>
     <p style="text-align:center; margin-top:1rem; color:#ccc;">
       Already have an account?
       <a href="sellers-login.html" style="color:#667eea; font-weight:600; text-decoration:none;">Log in</a>
     </p>
   </div>
 
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="../shared/google-auth.js"></script>
   <script>
     // ─── Config ────────────────────────────────────────────────────────────────
     const API_BASE = 'https://marketmix-backend.onrender.com/api';
@@ -585,11 +587,6 @@ prevBtns.forEach((btn) => {
       }
     });
 
-    // ─── Google Signup (placeholder — wire up your OAuth flow here) ───────────
-    function handleGoogleSignup() {
-      showToast('Google signup coming soon!', 'info');
-      // TODO: implement Google OAuth → POST /api/auth/google-register with role:'seller'
-    }
     // ─── Load real categories from backend ─────────────────────────────────────
     async function loadProductCategories() {
       const select = document.getElementById('productCategory');
@@ -646,6 +643,11 @@ prevBtns.forEach((btn) => {
         showToast('Log in to continue your setup', 'info');
       }
     } catch (e) { /* ignore */ }
+
+    initGoogleAuth({
+      role: 'seller', intent: 'signup',
+      onSuccess: finishSeller, onError: m => showToast(m, 'error')
+    });
   </script>
 <script src="../shared/doodle-bg.js"></script>
 </body>

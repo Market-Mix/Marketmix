@@ -123,17 +123,6 @@ button:disabled {
   cursor: not-allowed;
 }
 
-#googleSigninBtn {
-  margin-top: 12px;
-  border: 1px solid #c7d2fe;
-  background: #ffffff;
-  color: #1e293b;
-}
-
-#googleSigninBtn:hover:not(:disabled) {
-  background: #f8fbff;
-}
-
 .note {
   margin-top: 18px;
   font-size: 0.95rem;
